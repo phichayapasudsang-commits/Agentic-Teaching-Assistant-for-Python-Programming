@@ -40,10 +40,11 @@ export const useLearningStore = create<LearningState>((set, get) => ({
   setTopic: async (topic) => {
     set({ currentTopic: topic, isLoading: true, code: '# Loading starting code...' });
     try {
+      const username = localStorage.getItem('auth_username') || 'default';
       const res = await fetch('https://agentic-teaching-assistant-for-python.onrender.com/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: 'default', message: topic, is_first_topic: true })
+        body: JSON.stringify({ session_id: username, message: topic, is_first_topic: true })
       });
       const data = await res.json();
 
@@ -75,10 +76,11 @@ export const useLearningStore = create<LearningState>((set, get) => ({
     }));
 
     try {
+      const username = localStorage.getItem('auth_username') || 'default';
       const res = await fetch('https://agentic-teaching-assistant-for-python.onrender.com/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: 'default', message: msg, is_first_topic: false })
+        body: JSON.stringify({ session_id: username, message: msg, is_first_topic: false })
       });
       const data = await res.json();
 
@@ -96,10 +98,11 @@ export const useLearningStore = create<LearningState>((set, get) => ({
     const code = get().code;
     set({ terminalOutput: 'Running code...', isLoading: true });
     try {
+      const username = localStorage.getItem('auth_username') || 'default';
       const res = await fetch('https://agentic-teaching-assistant-for-python.onrender.com/api/run-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: 'default', code })
+        body: JSON.stringify({ session_id: username, code })
       });
       const data = await res.json();
 
