@@ -4,3 +4,7 @@ langgraph
 langchain-google-genai
 pydantic
 python-dotenv
+sqlalchemy
+pyjwt
+passlib[bcrypt]
+psycopg2-binary
