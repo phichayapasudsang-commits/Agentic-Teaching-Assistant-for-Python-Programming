@@ -1,20 +1,104 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* ตั้งค่าไอคอน */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --color-surface: #F8F9FA;
+  --color-surface-card: #FFFFFF;
+  --color-surface-container: #EDEEEF;
+  --color-surface-container-low: #F3F4F5;
+  --color-surface-container-high: #E7E8E9;
+  --color-surface-container-lowest: #FFFFFF;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: #F8F9FA;
+  color: #111827;
+  -webkit-font-smoothing: antialiased;
+}
+
+pre, code, .font-mono {
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #E5E7EB;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D1D5DB;
+}
+
 .material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  vertical-align: middle;
 }
 
-/* เอฟเฟกต์กระจกเบลอๆ */
-.glass-panel {
-    background: rgba(30, 41, 59, 0.9);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+/* Dark mode theme adjustments */
+.dark {
+  color-scheme: dark;
 }
 
-/* เอฟเฟกต์แสงเรืองๆ ตอนคลิกพิมพ์ */
-.input-glow:focus-within {
-    box-shadow: 0 0 15px rgba(55, 118, 171, 0.2);
+.dark body {
+  background-color: #121316;
+  color: #F3F4F6;
 }
+
+.dark .bg-white {
+  background-color: #1a1b20;
+  color: #F3F4F6;
+}
+
+.dark .bg-neutral-50 {
+  background-color: #202229;
+  color: #E5E7EB;
+}
+
+.dark .bg-neutral-100 {
+  background-color: #282a33;
+  color: #E5E7EB;
+}
+
+.dark .text-neutral-900,
+.dark .text-neutral-950 {
+  color: #F9FAFB;
+}
+
+.dark .border-neutral-200,
+.dark .border-neutral-200\/80,
+.dark .border-neutral-200\/90,
+.dark .border-neutral-200\/70,
+.dark .border-neutral-200\/60,
+.dark .border-neutral-100 {
+  border-color: #2a2c36;
+}
+

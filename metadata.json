@@ -1,0 +1,6 @@
+{
+  "name": "PyTutor Agent",
+  "description": "An interactive Python learning platform with structured curriculum, diagnostic placement assessments, real-time code editor, and a Socratic AI mentor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
