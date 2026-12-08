@@ -25,11 +25,30 @@
 | Learning sessions | Chat, code snapshot, active session | Authenticated session CRUD persists to Firestore; ownership is enforced; delete archives rather than removes records | Implemented |
 | Learning history | Sessions and learned-topic summaries | `/api/sessions` and `/api/sessions/learned-topics` derive results from persisted sessions | Partial; granular lesson completion/progress updates are not represented by the current UI contracts |
 | Checkpoint quiz | The visible single-question checkpoint | `/api/quiz/checkpoint` returns the question without the answer key; `/api/quiz/checkpoint/submit` grades and persists user-scoped attempts | Implemented for the visible checkpoint |
-| Topic pre-test | Ten topic-grounded AI-generated questions shown one at a time; each answer is graded before advancing and no answer key is exposed in advance | `/api/assessments/pretest` generates/reuses the assessment and `/api/assessments/pretest/{session_id}/answer` grades sequentially, persists strengths/gaps, and opens personalized theory after completion | Implemented |
+| Topic pre-test | Five topic-grounded AI-generated questions by default (configurable with `PRETEST_QUESTION_COUNT`), shown one at a time; each answer is graded before advancing and no answer key is exposed in advance | `/api/assessments/pretest` generates/reuses the assessment and `/api/assessments/pretest/{session_id}/answer` grades sequentially, persists strengths/gaps, and opens personalized theory after completion | Implemented |
 | Badges | Achievement labels and progress | `/api/badges` derives state from persisted attempts and learner records; new accounts start locked | Partial; badge criteria are basic and should not be treated as certification |
 | Temporary UI state | Active session ID, filters, drawer/split-pane state, current quiz selection | Remains browser-local or in component state | Intentionally local |
 
 ## Security and Data Handling
+
+### Liang textbook retrieval and tutoring
+
+The existing Chroma collection `langchain` contains 1,583 chunks and 384-dimensional embeddings. SQLite metadata identifies the source as *Introduction to Programming Using Python* by Y. Daniel Liang and includes page and page label fields. The repository did not contain a discoverable ingestion script, so the original chunking parameters and edition were not verified. The previous retrieval formatter injected page labels into generation prompts and mislabeled the source as Think Python.
+
+The workspace lesson generator maps objectives to individual concept queries and stores the lesson and internal evidence in the same workspace. It checks section coverage and evidence references, and labels gaps where the model reports insufficient coverage. The Tutor uses one saved section and recent history from the active chat. Its section position is persisted per chat, with answer gaps and uncertainty supplied separately. Use **สรุปทฤษฎี → สร้างบทเรียนจากตำรา** to create the lesson, then send a chat message to start guided tutoring.
+
+### Topic workspace rollout
+
+```text
+User → course ID → LearningTopicWorkspace
+                       ├── Learning sessions → independent chat messages
+                       ├── Files, notes and saved lessons
+                       └── Topic pre-test → answers and result
+```
+
+Workspace IDs are derived from the authenticated user ID, course ID and stable topic ID. Unclassified legacy chats keep their own session ID as a topic key. Existing sessions remain in `learning_sessions`; workspace resource access creates missing workspace metadata lazily. The pre-test lookup uses a workspace-keyed record for new quizzes and reuses a matching historical record when available, preferring completed records and then the newest creation timestamp. It does not delete or merge historical records. No bulk migration was run. Legacy per-chat draft code and progress are still stored on sessions.
+
+To verify locally, open Variables and Loops and save a different `main.py` in each under the workspace resource panel. Add a note in Loops, create a second Loops chat from history, and check the new chat starts empty while the file and note remain accessible. Complete a Loops pre-test, reopen it from another Loops chat, and check the score persists. Archive a chat and reopen the topic to check its resources. Repeat after refreshing and signing in again.
 
 - Authenticated routes use server-stored opaque tokens and resolve the user from the token; caller-supplied `user_id` is not used as authorization.
 - Login no longer auto-registers unknown users or returns fabricated tokens.
@@ -42,8 +61,8 @@
 
 - `npm run lint`: passed.
 - `npm run build`: passed. Vite reports Node built-ins externalized from Pyodide's package loader; the production preview worker nevertheless loaded the self-hosted runtime assets and returned `2` for `print(1 + 1)`.
-- Frontend utility tests (`npx --no-install tsx --test src/utils/*.test.ts`): 14 passed.
-- Backend contract tests: 10 passed, covering gated development login, authentication, legacy hash upgrade, session ownership/archive, chat persistence, code-analysis-only behavior, user-scoped topics/badges, checkpoint grading, and pre-test grading/personalization.
+- Frontend utility tests (`npx --no-install tsx --test src/utils/*.test.ts`): 17 passed.
+- Backend contract tests: 12 passed, covering gated development login, authentication, legacy hash upgrade, session ownership/archive, chat persistence, code-analysis-only behavior, user-scoped topics/badges, checkpoint grading, and pre-test grading/personalization.
 - Opt-in live Gemini smoke test: passed for both chat and five-question pre-test generation using in-memory Firestore.
 - FastAPI OpenAPI generation: 17 API paths confirmed.
 - `npm --prefix frontend audit --audit-level=low`: zero vulnerabilities after aligning esbuild with the patched Vite-compatible range.

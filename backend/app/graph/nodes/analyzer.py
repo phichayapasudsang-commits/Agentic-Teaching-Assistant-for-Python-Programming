@@ -9,7 +9,7 @@ def analysis_node(state: TutorState):
     long_term = state.get("long_term_memory", {})
     recurring_bugs = long_term.get("recurring_bugs", [])
     
-    # สร้าง Query เพื่อค้นหาหลักการตรวจโค้ด/ข้อผิดพลาดจากตำรา Think Python
+    # ค้นเนื้อหาจากตำรา Liang ที่เกี่ยวข้องกับข้อผิดพลาด
     query_parts = []
     if results and results.strip():
         query_parts.append(f"Error debugging: {results.strip()[:200]}")
@@ -31,11 +31,11 @@ def analysis_node(state: TutorState):
     [ประวัติบั๊กที่มักเกิดก่อนหน้า]:
     {', '.join(recurring_bugs) if recurring_bugs else 'ไม่มี'}
 
-    [เนื้อหาอ้างอิงจากตำรา Think Python (Vector Database)]:
+    [เนื้อหาอ้างอิงจาก Introduction to Programming Using Python]:
     {retrieved_knowledge}
 
     ข้อกำหนดเรื่องแหล่งความรู้ (Strict Grounding Policy):
-    - ให้อธิบายสาเหตุของ Error และให้ข้อคิดเห็นในการปรับปรุงโค้ดโดยอิงจาก "หลักการและไวยากรณ์ในตำรา Think Python เท่านั้น"
+    - อธิบายสาเหตุของข้อผิดพลาดจากเนื้อหาอ้างอิง โดยไม่แสดงเลขหน้าหรือ metadata
     - ห้ามแนะนำฟังก์ชันหรือโมดูลภายนอกที่ไม่มีสอนในตำรานี้เด็ดขาด
 
     กฎเหล็ก Socratic Auto-Grader (Explain-then-Grade):

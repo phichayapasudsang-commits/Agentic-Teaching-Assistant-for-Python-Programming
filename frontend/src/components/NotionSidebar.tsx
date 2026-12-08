@@ -178,7 +178,7 @@ export const NotionSidebar: React.FC<NotionSidebarProps> = ({
         {/* Section: Python Learning Modules */}
         <div>
           <div className="flex items-center justify-between text-[10px] font-bold text-[#9B9A97] px-2 py-1 tracking-wider uppercase font-mono">
-            <span>เส้นทางเรียนรู้</span>
+            <span>เส้นทางการเรียนรู้</span>
           </div>
           <div className="space-y-0.5">
             {activeModules.map((mod) => {
@@ -222,51 +222,6 @@ export const NotionSidebar: React.FC<NotionSidebarProps> = ({
           </div>
         </div>
 
-        {/* Section: สรุปทฤษฎี & บันทึก (Theory Notes) */}
-        <div className="border-t border-[#E9E9E7]/60 dark:border-[#2E2E2E]/60 pt-2.5">
-          <div className="text-[10px] font-bold text-[#9B9A97] px-2 py-1 tracking-wider uppercase font-mono">
-            สรุปทฤษฎี & โน้ต
-          </div>
-          <div className="space-y-0.5">
-            <button
-              onClick={() => onNavigate('learning', 'theory')}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[#787774] dark:text-[#9B9A97] hover:bg-[#EFEFED] dark:hover:bg-[#282828] hover:text-[#37352F] dark:hover:text-white transition text-left cursor-pointer text-xs font-medium"
-            >
-              <span className="material-symbols-outlined text-[15px]">description</span>
-              <span className="truncate">สรุปทฤษฎี 3.2: การวนลูป List</span>
-            </button>
-            <button
-              onClick={() => onNavigate('learning', 'theory')}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[#787774] dark:text-[#9B9A97] hover:bg-[#EFEFED] dark:hover:bg-[#282828] hover:text-[#37352F] dark:hover:text-white transition text-left cursor-pointer text-xs font-medium"
-            >
-              <span className="material-symbols-outlined text-[15px]">description</span>
-              <span className="truncate">ไวยากรณ์ for..in vs while</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Section: ไฟล์โค้ดใน Sandbox (REPL Scripts) */}
-        <div className="border-t border-[#E9E9E7]/60 dark:border-[#2E2E2E]/60 pt-2.5">
-          <div className="text-[10px] font-bold text-[#9B9A97] px-2 py-1 tracking-wider uppercase font-mono">
-            ไฟล์โค้ดของฉัน (Sandbox)
-          </div>
-          <div className="space-y-0.5">
-            <div
-              onClick={() => onNavigate('learning', 'editor')}
-              className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-[#EFEFED] dark:hover:bg-[#282828] text-xs text-[#37352F] dark:text-[#D4D4D4] transition cursor-pointer font-medium"
-            >
-              <span className="material-symbols-outlined text-[15px] text-emerald-600">terminal</span>
-              <span className="truncate font-mono">main.py (REPL ปัจจุบัน)</span>
-            </div>
-            <div
-              onClick={() => onNavigate('learning', 'quiz')}
-              className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-[#EFEFED] dark:hover:bg-[#282828] text-xs text-[#37352F] dark:text-[#D4D4D4] transition cursor-pointer font-medium"
-            >
-              <span className="material-symbols-outlined text-[15px] text-[#9B9A97]">code</span>
-              <span className="truncate font-mono">checkpoint_q1.py</span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* BOTTOM USER TAB - Single unified row (ช่องเดียว ไม่ซ้ำซ้อน) */}

@@ -22,6 +22,8 @@ const AI_REQUEST_TIMEOUT_MS = 90_000;
 type AuthResponse = { access_token: string; profile: UserProfile };
 type ChatResponse = { messages: ChatMessage[]; reply: string; starting_code: string };
 type CodeResponse = { terminal_output: string; ai_feedback: string };
+export type WorkspaceResource = { id: string; title: string; content: string };
+export type WorkspaceResourceKind = 'files' | 'notes' | 'lessons';
 export type CheckpointQuestion = {
   id: string;
   title: string;
@@ -35,8 +37,9 @@ export type Pretest = {
   id: string;
   session_id: string;
   topic: string;
-  questions: { id: string; prompt: string; options: { key: string; text: string }[] }[];
+  questions: { id: string; prompt: string; options: { key: string; text: string }[]; learning_objective: string; difficulty: 'beginner' | 'intermediate' | 'advanced' }[];
   completed?: boolean;
+  answers?: Record<string, string>;
   result?: PretestResult;
   theory_summary?: string;
 };
@@ -46,7 +49,10 @@ export type PretestAnswerFeedback = {
 };
 export type PretestResult = {
   score: number; total: number; percentage: number; strengths: string[]; knowledge_gaps: string[];
-  details: { question_id: string; selected_option: string; correct_option: string; is_correct: boolean; explanation: string }[];
+  counts?: Record<'correct' | 'incorrect' | 'unsure' | 'unanswered', number>;
+  uncertain_concepts?: string[];
+  theory_summary?: string;
+  details: { question_id: string; selected_option: string | null; correct_option: string; is_correct: boolean; explanation: string }[];
 };
 type ApiErrorBody = { detail?: string };
 
@@ -305,6 +311,21 @@ export const api = {
   },
 
   sessions: {
+    async generateLesson(workspaceId: string): Promise<WorkspaceResource> {
+      return request(`/workspaces/${encodeURIComponent(workspaceId)}/generate-lesson`, { method: 'POST' }, AI_REQUEST_TIMEOUT_MS);
+    },
+    async listResources(workspaceId: string, kind: WorkspaceResourceKind): Promise<WorkspaceResource[]> {
+      return request(`/workspaces/${encodeURIComponent(workspaceId)}/resources/${kind}`);
+    },
+    async saveResource(workspaceId: string, kind: WorkspaceResourceKind, resource: WorkspaceResource): Promise<WorkspaceResource> {
+      return request(`/workspaces/${encodeURIComponent(workspaceId)}/resources/${kind}/${encodeURIComponent(resource.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ title: resource.title, content: resource.content }),
+      });
+    },
+    async createWorkspaceChat(workspaceId: string): Promise<LearningSession> {
+      return request<LearningSession>(`/workspaces/${encodeURIComponent(workspaceId)}/chats`, { method: 'POST' });
+    },
     async list(): Promise<LearningSession[]> {
       return request<LearningSession[]>('/sessions');
     },

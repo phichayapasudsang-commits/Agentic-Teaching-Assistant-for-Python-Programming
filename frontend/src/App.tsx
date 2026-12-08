@@ -198,6 +198,7 @@ export default function App() {
           {currentView === 'topics' && <TopicsView onNavigate={navigateTo} />}
           {currentView === 'learning' && (
             <LearningView
+              key={targetTopicId}
               onNavigate={navigateTo}
               targetTopicId={targetTopicId}
               editorFontSize={user.editorFontSize}

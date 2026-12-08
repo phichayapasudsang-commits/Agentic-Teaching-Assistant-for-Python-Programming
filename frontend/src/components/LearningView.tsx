@@ -7,11 +7,12 @@ import {
   LearnedTopicSummary,
 } from '../types/index.ts';
 import { api } from '../services/api.ts';
-import { Pretest, PretestAnswerFeedback, PretestResult } from '../services/api.ts';
+import { Pretest, PretestResult } from '../services/api.ts';
 import { formatMarkdown } from '../utils/formatMarkdown.tsx';
 import { CodeHighlight } from '../utils/codeHighlighter.tsx';
 import { UnifiedCodeEditor } from './UnifiedCodeEditor.tsx';
 import { HistoryDrawer } from './HistoryDrawer.tsx';
+import { WorkspaceResources } from './WorkspaceResources.tsx';
 import { extractTopicTitle } from '../utils/extractTopicTitle.ts';
 
 interface LearningViewProps {
@@ -26,12 +27,14 @@ export const LearningView: React.FC<LearningViewProps> = ({
   editorFontSize: globalFontSize,
   targetTopicId,
 }) => {
+  const [chatTool, setChatTool] = useState<'lessons' | 'files' | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [sessionError, setSessionError] = useState('');
   const [chatError, setChatError] = useState('');
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [retryMessage, setRetryMessage] = useState('');
+  const [retryMessageId, setRetryMessageId] = useState('');
   // When activeDrawer is set, screen splits 50/50 side-by-side with chat; when null, chat expands to full width
   const [activeDrawer, setActiveDrawer] = useState<'theory' | 'editor' | null>(null);
 
@@ -60,10 +63,10 @@ export const LearningView: React.FC<LearningViewProps> = ({
   const [isPretestLoading, setIsPretestLoading] = useState(false);
   const [isPretestOpen, setIsPretestOpen] = useState(false);
   const [pretestQuestionIndex, setPretestQuestionIndex] = useState(0);
-  const [pretestFeedback, setPretestFeedback] = useState<PretestAnswerFeedback | null>(null);
   const [lessonTheory, setLessonTheory] = useState('');
 
   const chatFeedRef = useRef<HTMLDivElement>(null);
+  const autoStartedPretestRef = useRef('');
 
   useEffect(() => {
     const initSessions = async () => {
@@ -107,21 +110,22 @@ export const LearningView: React.FC<LearningViewProps> = ({
         return;
       }
 
-      // If targetTopicId is provided, resolve session from it
-      if (targetTopicId) {
-        if (targetTopicId.startsWith('topic-')) {
-          const match = sessList.find((s) => s.topicId === targetTopicId);
+      // A pretest prefix records that the learner arrived from topic selection.
+      const requestedTopicId = targetTopicId?.startsWith('pretest:')
+        ? targetTopicId.slice('pretest:'.length)
+        : targetTopicId;
+      if (requestedTopicId) {
+        if (requestedTopicId.startsWith('topic-') || requestedTopicId.startsWith('ai-topic-')) {
+          const match = sessList.find((s) => s.topicId === requestedTopicId);
           if (match) activeId = match.id;
-          else if (targetTopicId === 'topic-1') activeId = 'session-m1';
-          else if (targetTopicId === 'topic-2') activeId = 'session-m2';
-          else if (targetTopicId === 'topic-3') activeId = 'session-m3';
-          else if (targetTopicId === 'topic-4') activeId = 'session-m4';
-          else if (targetTopicId === 'topic-5') activeId = 'session-m5';
-        } else if (targetTopicId.startsWith('session-')) {
-          activeId = targetTopicId;
-        } else if (targetTopicId.startsWith('theory')) {
-          setActiveDrawer('theory');
-        } else if (targetTopicId === 'editor') {
+          else if (requestedTopicId === 'topic-1') activeId = 'session-m1';
+          else if (requestedTopicId === 'topic-2') activeId = 'session-m2';
+          else if (requestedTopicId === 'topic-3') activeId = 'session-m3';
+          else if (requestedTopicId === 'topic-4') activeId = 'session-m4';
+          else if (requestedTopicId === 'topic-5') activeId = 'session-m5';
+        } else if (requestedTopicId.startsWith('session-')) {
+          activeId = requestedTopicId;
+        } else if (requestedTopicId === 'editor') {
           setActiveDrawer('editor');
         }
       }
@@ -130,7 +134,10 @@ export const LearningView: React.FC<LearningViewProps> = ({
       setLearnedTopics(topicsList);
       setActiveSessionId(activeId);
 
-      const target = sessList.find((s) => s.id === activeId) || sessList[0];
+      const topicRequested = requestedTopicId?.startsWith('topic-') || requestedTopicId?.startsWith('ai-topic-');
+      const target = topicRequested
+        ? sessList.find((s) => s.topicId === requestedTopicId && s.id === activeId)
+        : sessList.find((s) => s.id === activeId) || sessList[0];
       if (target) {
         setCurrentSession(target);
         setChatMessages(target.messages);
@@ -138,11 +145,13 @@ export const LearningView: React.FC<LearningViewProps> = ({
           setEditorCode(target.codeSnippet);
         }
       } else {
-        const topicId = targetTopicId?.startsWith('topic-') ? targetTopicId : 'topic-3';
+        const topicId = requestedTopicId?.startsWith('topic-') || requestedTopicId?.startsWith('ai-topic-')
+          ? requestedTopicId
+          : 'topic-3';
         const topic = await api.topics.getById(topicId);
         const newSession = await api.sessions.createSession(topic);
         await api.sessions.setActiveSessionId(newSession.id);
-        setSessions([newSession]);
+        setSessions([newSession, ...sessList]);
         setCurrentSession(newSession);
         setActiveSessionId(newSession.id);
         setChatMessages(newSession.messages);
@@ -159,7 +168,6 @@ export const LearningView: React.FC<LearningViewProps> = ({
     setPretestResult(null);
     setPretestAnswers({});
     setPretestQuestionIndex(0);
-    setPretestFeedback(null);
     setPretestError('');
     setIsPretestOpen(false);
   }, [currentSession?.id]);
@@ -173,6 +181,8 @@ export const LearningView: React.FC<LearningViewProps> = ({
     try {
       const assessment = await api.pretest.generate(currentSession.id, currentSession.title);
       setPretest(assessment);
+      setPretestAnswers((draft) => pretest?.id === assessment.id ? { ...assessment.answers, ...draft } : assessment.answers ?? {});
+      setPretestQuestionIndex(0);
       setPretestResult(assessment.result ?? null);
       setLessonTheory(assessment.theory_summary ?? '');
     } catch (error) {
@@ -182,13 +192,22 @@ export const LearningView: React.FC<LearningViewProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!targetTopicId?.startsWith('pretest:') || !currentSession) return;
+    const requestedTopicId = targetTopicId.slice('pretest:'.length);
+    if (currentSession.topicId !== requestedTopicId) return;
+    const requestKey = `${targetTopicId}:${currentSession.id}`;
+    if (autoStartedPretestRef.current === requestKey) return;
+    autoStartedPretestRef.current = requestKey;
+    void startPretest();
+  }, [currentSession?.id, targetTopicId]);
+
   const regeneratePretest = async () => {
     if (!currentSession) return;
     setIsPretestLoading(true);
     setPretestError('');
     setPretestAnswers({});
     setPretestQuestionIndex(0);
-    setPretestFeedback(null);
     setPretestResult(null);
     try {
       setPretest(await api.pretest.generate(currentSession.id, currentSession.title, true));
@@ -200,17 +219,13 @@ export const LearningView: React.FC<LearningViewProps> = ({
   };
 
   const submitPretestAnswer = async () => {
-    if (!currentSession || !pretest) return;
-    const question = pretest.questions[pretestQuestionIndex];
-    const selected = pretestAnswers[question.id];
-    if (!selected || pretestFeedback) return;
+    if (!currentSession || !pretest || isPretestLoading || pretestResult) return;
     setIsPretestLoading(true);
     setPretestError('');
     try {
-      const feedback = await api.pretest.answer(currentSession.id, question.id, selected);
-      setPretestFeedback(feedback);
-      if (feedback.result) setPretestResult(feedback.result);
-      if (feedback.theory_summary) setLessonTheory(feedback.theory_summary);
+      const result = await api.pretest.submit(currentSession.id, pretestAnswers);
+      setPretestResult(result);
+      setLessonTheory(result.theory_summary ?? '');
     } catch (error) {
       setPretestError(error instanceof Error ? error.message : 'ตรวจคำตอบไม่สำเร็จ');
     } finally {
@@ -219,15 +234,8 @@ export const LearningView: React.FC<LearningViewProps> = ({
   };
 
   const advancePretest = () => {
-    if (!pretestFeedback) return;
-    if (pretestFeedback.completed) {
-      setIsPretestOpen(false);
-      setActiveDrawer(null);
-      return;
-    }
-    setPretestQuestionIndex((index) => index + 1);
-    setPretestFeedback(null);
-    setPretestError('');
+    setIsPretestOpen(false);
+    setActiveDrawer(null);
   };
 
   // Listen to Esc key to close side-by-side drawer and return to full width, or close history drawer
@@ -315,7 +323,9 @@ export const LearningView: React.FC<LearningViewProps> = ({
     }
     setInputMessage('');
     setChatError('');
+    const failedMessageId = retryMessageId;
     setRetryMessage('');
+    setRetryMessageId('');
     setIsSendingMessage(true);
     const optimisticMessage: ChatMessage = {
       id: `pending-${Date.now()}`,
@@ -324,7 +334,10 @@ export const LearningView: React.FC<LearningViewProps> = ({
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-    setChatMessages((messages) => [...messages, optimisticMessage]);
+    setChatMessages((messages) => [
+      ...messages.filter((message) => message.id !== failedMessageId),
+      optimisticMessage,
+    ]);
     let chat;
     try {
       chat = await api.learning.sendChatMessage(text, currentSession.id, {
@@ -334,6 +347,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
     } catch (error) {
       setChatError(error instanceof Error ? error.message : 'ส่งข้อความไม่สำเร็จ');
       setRetryMessage(text);
+      setRetryMessageId(optimisticMessage.id);
       setIsSendingMessage(false);
       return;
     }
@@ -352,33 +366,50 @@ export const LearningView: React.FC<LearningViewProps> = ({
         codeSnippet: chat.starting_code || currentSession.codeSnippet,
       };
       setCurrentSession(updatedSess);
-      await api.sessions.saveSession(updatedSess);
       setSessions((prev) => prev.map((s) => (s.id === updatedSess.id ? updatedSess : s)));
     }
   };
 
   const handleSelectSession = (session: LearningSession) => {
+    if (isSendingMessage || isPretestLoading || isRunningCode) return;
     setActiveSessionId(session.id);
     setCurrentSession(session);
     setChatMessages(session.messages);
-    if (session.codeSnippet) {
-      setEditorCode(session.codeSnippet);
+    if (currentSession?.workspaceId !== session.workspaceId) {
+      setChatTool(null);
+      setEditorCode(session.codeSnippet ?? '');
+      setLessonTheory('');
+      setTerminalOutput([]);
     }
+    setChatError('');
+    setRetryMessage('');
+    setRetryMessageId('');
     api.sessions.setActiveSessionId(session.id);
   };
 
   const handleNewSession = async () => {
-    const newSess = await api.sessions.createSession();
-    setSessions((prev) => [newSess, ...prev]);
-    handleSelectSession(newSess);
+    if (!currentSession?.workspaceId || isSendingMessage || isPretestLoading || isRunningCode) return;
+    try {
+      const newSess = await api.sessions.createWorkspaceChat(currentSession.workspaceId);
+      setSessions((prev) => [newSess, ...prev]);
+      handleSelectSession(newSess);
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'Unable to create chat');
+    }
   };
 
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const updated = await api.sessions.deleteSession(sessionId);
     setSessions(updated);
-    if (activeSessionId === sessionId && updated.length > 0) {
-      handleSelectSession(updated[0]);
+    if (activeSessionId === sessionId) {
+      const next = updated.find((session) => session.workspaceId === currentSession?.workspaceId);
+      if (next) handleSelectSession(next);
+      else {
+        setCurrentSession(null);
+        setActiveSessionId('');
+        setChatMessages([]);
+      }
     }
   };
 
@@ -463,7 +494,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
 
   const activePretestQuestion = pretest?.questions[pretestQuestionIndex] ?? null;
   const pretestProgress = pretest
-    ? Math.round(((pretestQuestionIndex + (pretestFeedback ? 1 : 0)) / pretest.questions.length) * 100)
+    ? Math.round((Object.keys(pretestAnswers).length / pretest.questions.length) * 100)
     : 0;
   const pretestEncouragement = pretestProgress >= 80
     ? 'ใกล้เสร็จแล้ว อีกนิดเดียวค่ะ!'
@@ -521,6 +552,32 @@ export const LearningView: React.FC<LearningViewProps> = ({
       </div>
 
       {/* SOCRATIC WORKSPACE (resizable side-by-side split when opened, 100% full width when closed) */}
+      {currentSession?.workspaceId && (
+        <div role="group" aria-label="เครื่องมือสำหรับหัวข้อในแชต" className="mb-2 flex shrink-0 flex-wrap gap-2">
+          {([['lessons', 'description', 'สรุปทฤษฎี'], ['files', 'terminal', 'โค้ด']] as const).map(([kind, icon, label]) => (
+            <button key={kind} type="button" aria-expanded={chatTool === kind} aria-controls="chat-workspace-resources"
+              onClick={() => {
+                const next = chatTool === kind ? null : kind;
+                setChatTool(next);
+                if (!isPretestOpen) setActiveDrawer(next === 'files' ? 'editor' : null);
+              }}
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 aria-expanded:border-emerald-600 aria-expanded:bg-emerald-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:aria-expanded:bg-emerald-950"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{icon}</span>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {chatTool && currentSession?.workspaceId && (
+        <div id="chat-workspace-resources" className="mb-2 max-h-[35vh] shrink-0 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-700">
+          {chatTool === 'lessons' && lessonTheory && <div className="p-3 text-sm">{formatMarkdown(lessonTheory)}</div>}
+          <WorkspaceResources key={`${currentSession.workspaceId}:${chatTool}`}
+            kind={chatTool} workspaceId={currentSession.workspaceId} code={editorCode}
+            onOpenFile={(content) => { setEditorCode(content); setActiveDrawer('editor'); }}
+          />
+        </div>
+      )}
       <div
         ref={workspaceRef}
         style={{
@@ -617,9 +674,9 @@ export const LearningView: React.FC<LearningViewProps> = ({
                         )}
 
                         {/* Interactive Action Trigger Cards within Chat Bubble */}
-                        {msg.actionCards && msg.actionCards.length > 0 && (
+                        {msg.actionCards?.some((card) => card.type === 'quiz' || card.type === 'sandbox') && (
                           <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-neutral-200 dark:border-[#27272a]">
-                            {msg.actionCards.map((card, cIdx) => (
+                            {msg.actionCards.filter((card) => card.type === 'quiz' || card.type === 'sandbox').map((card, cIdx) => (
                               <button
                                 key={cIdx}
                                 onClick={() => {
@@ -627,7 +684,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
                                     void startPretest();
                                     return;
                                   }
-                                  setActiveDrawer(card.type === 'sandbox' ? 'editor' : 'theory');
+                                  setActiveDrawer('editor');
                                 }}
                                 className="group flex items-center gap-2.5 px-3 py-2 bg-white dark:bg-[#121316] hover:bg-neutral-100 dark:hover:bg-[#1f2228] border border-neutral-200 dark:border-[#27272a] hover:border-neutral-900 dark:hover:border-white rounded-xl transition text-left shadow-2xs cursor-pointer"
                               >
@@ -811,7 +868,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
                   {pretestError && (
                     <div role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">
                       <p>{pretestError}</p>
-                      <button type="button" onClick={regeneratePretest} disabled={isPretestLoading} className="mt-2 rounded-lg border px-3 py-1.5 font-semibold">ลองสร้างใหม่</button>
+                      {!pretest && <button type="button" onClick={regeneratePretest} disabled={isPretestLoading} className="mt-2 rounded-lg border px-3 py-1.5 font-semibold">ลองสร้างใหม่</button>}
                     </div>
                   )}
                   {pretest && !pretestResult && (
@@ -826,18 +883,37 @@ export const LearningView: React.FC<LearningViewProps> = ({
                     </div>
                   )}
                   {!pretestResult && activePretestQuestion && (
-                    <fieldset disabled={Boolean(pretestFeedback)} className="rounded-xl border border-neutral-200 dark:border-neutral-700 p-4">
+                    <fieldset disabled={isPretestLoading} className="rounded-xl border border-neutral-200 dark:border-neutral-700 p-4">
                       <legend className="px-1 text-sm font-semibold">{activePretestQuestion.prompt}</legend>
                       <div className="mt-3 grid gap-2">
-                        {activePretestQuestion.options.map((option) => <label key={option.key} className="flex gap-2 rounded-lg border border-neutral-200 dark:border-neutral-700 p-2 text-sm cursor-pointer"><input type="radio" name={`drawer-${activePretestQuestion.id}`} checked={pretestAnswers[activePretestQuestion.id] === option.key} onChange={() => setPretestAnswers((answers) => ({ ...answers, [activePretestQuestion.id]: option.key }))} /><span><strong>{option.key}.</strong> {option.text}</span></label>)}
+                        {activePretestQuestion.options.map((option) => <label key={option.key} className={`flex gap-2 rounded-lg border border-neutral-200 dark:border-neutral-700 p-2 text-sm cursor-pointer ${option.key === 'E' ? 'bg-neutral-100 dark:bg-neutral-800' : ''}`}><input type="radio" name={`drawer-${activePretestQuestion.id}`} checked={(pretestAnswers[activePretestQuestion.id] === 'unsure' ? 'E' : pretestAnswers[activePretestQuestion.id]) === option.key} onChange={() => setPretestAnswers((answers) => ({ ...answers, [activePretestQuestion.id]: option.key }))} /><span><strong>{option.key}.</strong> {option.text}</span></label>)}
                       </div>
+                      {pretestAnswers[activePretestQuestion.id] && <button type="button" className="mt-2 text-xs underline" onClick={() => {
+                        setPretestAnswers((answers) => {
+                          const updated = { ...answers };
+                          delete updated[activePretestQuestion.id];
+                          return updated;
+                        });
+                      }}>ล้างคำตอบข้อนี้</button>}
                     </fieldset>
                   )}
-                  {pretestFeedback && <div className={`mt-3 rounded-xl border p-3 text-sm ${pretestFeedback.is_correct ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40' : 'border-amber-300 bg-amber-50 dark:bg-amber-950/40'}`}><strong>{pretestFeedback.is_correct ? 'ตอบถูกค่ะ' : `ยังไม่ถูกค่ะ — คำตอบที่ถูกคือ ${pretestFeedback.correct_option}`}</strong><p className="mt-1">{pretestFeedback.explanation}</p></div>}
+                  {pretestResult?.counts && <p className="my-3 text-sm">ถูก {pretestResult.counts.correct} · ผิด {pretestResult.counts.incorrect} · ไม่แน่ใจ {pretestResult.counts.unsure} · เว้นว่าง {pretestResult.counts.unanswered}</p>}
+                  {pretestResult?.uncertain_concepts?.length ? <p className="mb-3 text-sm">หัวข้อที่ยังไม่แน่ใจ: {pretestResult.uncertain_concepts.join(', ')}</p> : null}
                   {pretestResult && <div className="space-y-3"><h4 className="text-xl font-bold">คะแนน {pretestResult.score}/{pretestResult.total}</h4><p className="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm"><strong>จุดแข็ง:</strong> {pretestResult.strengths.join(', ') || 'กำลังเริ่มต้น'}</p><p className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3 text-sm"><strong>ควรเสริม:</strong> {pretestResult.knowledge_gaps.join(', ') || 'ไม่พบช่องว่างสำคัญ'}</p></div>}
+                  {pretestResult?.details.map((detail, index) => (
+                    <div key={detail.question_id} className="mt-3 rounded-lg border p-3 text-sm">
+                      <strong>ข้อ {index + 1} · {detail.selected_option === 'unsure' ? 'E. ไม่แน่ใจ' : detail.selected_option ?? 'เว้นว่าง'} · เฉลย {detail.correct_option}</strong>
+                      <p>{detail.explanation}</p>
+                    </div>
+                  ))}
                 </div>
-                <div className="p-3 border-t border-neutral-200 dark:border-neutral-700 flex justify-end">
-                  {!pretestResult ? (pretestFeedback ? <button type="button" onClick={advancePretest} className="rounded-lg bg-neutral-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-black">ข้อต่อไป</button> : <button type="button" onClick={submitPretestAnswer} disabled={isPretestLoading || !activePretestQuestion || !pretestAnswers[activePretestQuestion.id]} className="rounded-lg bg-neutral-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-black disabled:opacity-40">ตรวจคำตอบ</button>) : <button type="button" onClick={advancePretest} className="rounded-lg bg-neutral-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-black">ดูผลและปิดแบบทดสอบ</button>}
+                <div className="p-3 border-t border-neutral-200 dark:border-neutral-700 flex flex-wrap justify-end gap-3 text-sm">
+                  {pretestResult ? <button type="button" onClick={advancePretest}>ปิดแบบทดสอบ</button> : pretest && <>
+                    <button type="button" disabled={isPretestLoading || pretestQuestionIndex === 0} className="disabled:opacity-40" onClick={() => setPretestQuestionIndex((index) => index - 1)}>ข้อก่อนหน้า</button>
+                    {pretestQuestionIndex < pretest.questions.length - 1
+                      ? <button type="button" disabled={isPretestLoading} onClick={() => setPretestQuestionIndex((index) => index + 1)}>ข้อต่อไป</button>
+                      : <button type="button" disabled={isPretestLoading} className="rounded-lg bg-neutral-900 dark:bg-white px-4 py-2 font-bold text-white dark:text-black disabled:opacity-40" onClick={submitPretestAnswer}>{isPretestLoading ? 'กำลังตรวจ…' : 'ส่งแบบทดสอบ'}</button>}
+                  </>}
                 </div>
               </div>
             )}
@@ -1115,7 +1191,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
       <HistoryDrawer
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
-        sessions={sessions}
+        sessions={sessions.filter((session) => session.workspaceId === currentSession?.workspaceId)}
         activeSessionId={activeSessionId}
         onSelectSession={handleSelectSession}
         onNewSession={handleNewSession}

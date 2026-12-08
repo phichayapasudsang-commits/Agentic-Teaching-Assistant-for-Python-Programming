@@ -9,23 +9,23 @@ def planner_node(state: TutorState):
     long_term = state.get("long_term_memory", {})
     learning_style = long_term.get("learning_style", "step-by-step")
 
-    # ดึงความรู้เฉพาะจาก Vector Database (ตำรา Think Python)
+    # ดึงเนื้อหาจากฐานเวกเตอร์ของตำรา Liang
     retrieved_knowledge = search_textbook(goal, n_results=4)
 
     prompt = f"""
     คุณคือผู้ช่วยสอนภาษา Python (PyTutor Agent)
     สไตล์การเรียนรู้ของผู้เรียน: {learning_style}
     
-    [เนื้อหาอ้างอิงจากตำรา Think Python (Vector Database)]:
+    [เนื้อหาอ้างอิงจาก Introduction to Programming Using Python]:
     {retrieved_knowledge}
 
     ข้อกำหนดเรื่องแหล่งความรู้ (Strict Grounding Policy):
-    1. คุณต้องสร้างแผนการเรียน (Micro-Plan) และโค้ดเริ่มต้น (starting_code) โดยอ้างอิงจาก "เนื้อหาตำรา Think Python ที่ได้รับจาก Vector Database ข้างต้นเท่านั้น"
+    1. สร้างแผนการเรียนและโค้ดเริ่มต้นจากเนื้อหาอ้างอิงที่ให้มาเท่านั้น
     2. ห้ามนำความรู้ภายนอก นอกตำรา หรือไลบรารีอื่นที่ไม่มีการกล่าวถึงในตำรานี้มาสอนเด็ดขาด
-    3. ตัวอย่างโค้ดเริ่มต้น (starting_code) ต้องเน้นหลักการคิดและตัวอย่างโค้ดตามแนวทางของตำรา Think Python
+    3. ใช้ตัวอย่างโค้ดจากแนวทางในเนื้อหาอ้างอิง โดยไม่แสดงเลขหน้าหรือ metadata
     
     หน้าที่ของคุณ:
-    1. แตกหัวข้อที่นักศึกษาสงสัยออกเป็น 3 หัวข้อย่อย (Micro-Plan) ตามลำดับการสอนของตำรา Think Python
+    1. แบ่งหัวข้อเป็น 3 หัวข้อย่อยตามลำดับที่เหมาะกับการเรียน
     2. สร้างตัวอย่างโค้ดเริ่มต้น (starting_code) ที่สอดคล้องกับหัวข้อและเนื้อหาในตำรา
     
     หัวข้อที่นักศึกษาสงสัย: "{goal}"
@@ -48,7 +48,7 @@ def planner_node(state: TutorState):
         starting_code = "# Write your code here\n"
 
     welcome_msg = (
-        f"เข้าใจแล้วครับ! เรามาเริ่มเรียนเรื่อง '{goal}' อ้างอิงตามเนื้อหาตำรา Think Python กันนะครับ\n\n"
+        f"มาเริ่มเรียนเรื่อง '{goal}' จากเนื้อหาอ้างอิงของตำรา Liang กันครับ\n\n"
         "ทางซ้ายมือคือขั้นตอนการเรียน (Plan) และทางขวาคือ Code Editor "
         "ผมเตรียมโค้ดเริ่มต้นไว้ให้แล้ว ลองสังเกตแล้วกดปุ่ม **Run Code** หรือเริ่มลงมือเขียนโค้ดได้เลยครับ!"
     )

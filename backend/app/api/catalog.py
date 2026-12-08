@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from langchain_core.messages import HumanMessage
 
 from app.api.auth import _db, get_authenticated_user
-from app.api.sessions import _owned_session
+from app.api.sessions import _attach_workspace, _owned_session
 from app.core.llm import extract_token_count, llm
 from app.core.quota import check_and_reset_quota, increment_tokens
 from app.core.rag import search_textbook
@@ -25,16 +25,47 @@ from app.models.schemas import (
 router = APIRouter()
 
 
+def _workspace_pretest_ref(session: dict[str, Any]):
+    db = _db()
+    assessments = db.collection("pre_assessments")
+    ref = assessments.document(session["workspaceId"])
+    if ref.get().exists:
+        return ref
+    # Keep legacy attempts intact and reuse a matching historical assessment.
+    chats = db.collection("learning_sessions").where("user_id", "==", session["user_id"]).get()
+    candidates = []
+    for chat in chats:
+        data = chat.to_dict() or {}
+        if _attach_workspace(session["user_id"], data)["workspaceId"] != session["workspaceId"]:
+            continue
+        stored = assessments.document(chat.id).get().to_dict() or {}
+        if stored.get("user_id") == session["user_id"]:
+            candidates.append(stored)
+    if candidates:
+        latest = max(candidates, key=lambda item: (item.get("completed", False), item.get("created_at", "")))
+        return assessments.document(latest["session_id"])
+    return ref
+
+
+BLOOM_LEVELS = (1, 1, 2, 2, 3, 3, 4, 4, 5, 6)
+
+
 def _public_pretest(record: dict[str, Any]) -> dict[str, Any]:
     public = {
         "id": record["id"],
         "session_id": record["session_id"],
         "topic": record["topic"],
         "questions": [
-            {"id": item["id"], "prompt": item["prompt"], "options": item["options"]}
+            {"id": item["id"], "prompt": item["prompt"],
+             "options": [{"key": option["key"], "text": option["text"]} for option in item["options"]]
+             + [{"key": "E", "text": "ไม่แน่ใจ"}],
+             "bloom_level": item.get("bloom_level"),
+             "learning_objective": item.get("learning_objective", item.get("concept", "")),
+             "difficulty": item.get("difficulty", "beginner")}
             for item in record["questions"]
         ],
         "completed": record.get("completed", False),
+        "answers": record.get("answers", {}),
     }
     if record.get("completed"):
         public["result"] = record.get("result")
@@ -48,22 +79,33 @@ def generate_pretest(
     auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
 ):
     uid = auth[0]
-    _owned_session(uid, req.session_id)
-    ref = _db().collection("pre_assessments").document(req.session_id)
+    _, session = _owned_session(uid, req.session_id)
+    topic = session["moduleLabel"]
+    ref = _workspace_pretest_ref(session)
+    question_count = len(BLOOM_LEVELS)
     existing = ref.get()
-    if existing.exists and not req.regenerate:
+    if existing.exists:
         existing_record = existing.to_dict() or {}
-        if len(existing_record.get("questions", [])) == 10 and existing_record.get("theory_summary"):
+        existing_questions = existing_record.get("questions", [])
+        current_format = [item.get("bloom_level") for item in existing_questions] == list(BLOOM_LEVELS)
+        has_progress = existing_record.get("answers") or existing_record.get("completed")
+        if existing_questions and existing_record.get("theory_summary") and (has_progress or current_format and not req.regenerate):
             return _public_pretest(existing_record)
 
-    knowledge = search_textbook(req.topic, n_results=8)
+    knowledge = search_textbook(topic, n_results=8)
     prompt = f"""
-Create exactly 10 multiple-choice diagnostic questions ONLY about this selected learning topic: {req.topic}
+Create exactly {question_count} multiple-choice diagnostic questions ONLY about this selected learning topic: {topic}
 Every question must directly measure prerequisite or core knowledge needed for that exact topic. Do not ask about unrelated Python subjects.
-Ground every question and the teaching summary in this Think Python context:
+Ground every question and the teaching summary in this context from Introduction to Programming Using Python:
 {knowledge}
-Return JSON only: {{"theory_summary":"A concise beginner-friendly theory lesson for the selected topic, in Thai.","questions":[{{"id":"q1","prompt":"...","options":[{{"key":"A","text":"..."}},{{"key":"B","text":"..."}},{{"key":"C","text":"..."}},{{"key":"D","text":"..."}}],"correct_option":"A","explanation":"Explain why the answer is correct in Thai.","concept":"A short concept name"}}]}}
-Use unique ids q1 through q10 and exactly four plausible options per question. Do not mention textbook page numbers.
+Return JSON only: {{"theory_summary":"A concise beginner-friendly theory lesson for the selected topic, in Thai.","questions":[{{"id":"q1","prompt":"...","options":[{{"key":"A","text":"..."}},{{"key":"B","text":"..."}},{{"key":"C","text":"..."}},{{"key":"D","text":"..."}}],"correct_option":"A","explanation":"Explain why the answer is correct in Thai.","concept":"A short concept name","learning_objective":"What this question measures","difficulty":"beginner"}}]}}
+Use unique ids q1 through q{question_count}, exactly four plausible options per question, and a difficulty of beginner, intermediate, or advanced. Do not mention textbook page numbers.
+Include bloom_level as an integer in every question, in this exact order: {list(BLOOM_LEVELS)}.
+Levels are Remember, Understand, Apply, Analyze, Evaluate, and Create respectively.
+Q9 must ask learners to evaluate alternatives against explicit criteria.
+Q10 must present a design scenario and ask for the best proposed solution as a proxy for design reasoning.
+Each question has one correct A–D option and three plausible distractors.
+Do not generate an E option, All of the above, or None of the above.
 """
     try:
         response = llm.invoke([HumanMessage(content=prompt)])
@@ -73,20 +115,29 @@ Use unique ids q1 through q10 and exactly four plausible options per question. D
         parsed = __import__("json").loads(str(response.content).strip().removeprefix("```json").removesuffix("```").strip())
         questions = parsed["questions"]
         theory_summary = parsed["theory_summary"]
-        valid = isinstance(theory_summary, str) and bool(theory_summary.strip()) and len(questions) == 10 and all(
+        valid = isinstance(theory_summary, str) and bool(theory_summary.strip()) and len(questions) == question_count and all(
             item.get("id") and item.get("prompt") and len(item.get("options", [])) == 4
             and item.get("correct_option") in {"A", "B", "C", "D"}
-            and item.get("explanation") and item.get("concept")
+            and item.get("explanation") and item.get("concept") and item.get("learning_objective")
+            and item.get("difficulty") in {"beginner", "intermediate", "advanced"}
+            and [option["key"] for option in item["options"]] == list("ABCD")
+            and all(isinstance(option["text"], str) and option["text"].strip()
+                    and not option["text"].strip().casefold().startswith(
+                        ("all of the above", "none of the above", "ถูกทุกข้อ", "ไม่มีข้อใด"))
+                    for option in item["options"])
+            and len({option["text"].strip().casefold() for option in item["options"]}) == 4
             for item in questions
-        )
+        ) and len({item["id"] for item in questions}) == question_count and [
+            item.get("bloom_level") for item in questions
+        ] == list(BLOOM_LEVELS)
         if not valid:
             raise ValueError("invalid questions")
-    except (KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError):
         raise HTTPException(status_code=502, detail="The AI service returned an invalid pre-test")
 
     record = {
         "id": f"pretest-{uuid4().hex}", "session_id": req.session_id, "user_id": uid,
-        "topic": req.topic, "questions": questions,
+        "topic": topic, "questions": questions, "workspaceId": session["workspaceId"],
         "theory_summary": theory_summary, "answers": {},
         "created_at": datetime.now(timezone.utc).isoformat(), "completed": False,
     }
@@ -98,18 +149,37 @@ Use unique ids q1 through q10 and exactly four plausible options per question. D
 
 
 def _grade_pretest(record: dict[str, Any], answers: dict[str, str]) -> dict[str, Any]:
-    details, strengths, gaps = [], [], []
+    details, strengths, gaps, uncertainty = [], [], [], []
+    counts = dict.fromkeys(("correct", "incorrect", "unsure", "unanswered"), 0)
+    by_level, by_objective = {}, {}
     for item in record["questions"]:
-        selected = answers[item["id"]]
+        selected = answers.get(item["id"])
         is_correct = selected == item["correct_option"]
-        (strengths if is_correct else gaps).append(item["concept"])
+        status = "unanswered" if selected is None else "unsure" if selected == "unsure" else "correct" if is_correct else "incorrect"
+        objective = item.get("learning_objective") or item["concept"]
+        level = item.get("bloom_level")
+        counts[status] += 1
+        by_objective.setdefault(objective, dict.fromkeys(counts, 0))[status] += 1
+        if level is not None:
+            by_level.setdefault(str(level), dict.fromkeys(counts, 0))[status] += 1
+        if status == "correct":
+            strengths.append(item["concept"])
+        elif status == "incorrect":
+            gaps.append(item["concept"])
+        elif status == "unsure":
+            uncertainty.append(item["concept"])
         details.append({"question_id": item["id"], "selected_option": selected,
                         "correct_option": item["correct_option"], "is_correct": is_correct,
+                        "answer_status": status, "points": int(is_correct),
+                        "bloom_level": level, "learning_objective": objective,
                         "explanation": item["explanation"]})
     correct = sum(int(item["is_correct"]) for item in details)
     return {"score": correct, "total": len(details), "percentage": round(correct * 100 / len(details)),
             "strengths": list(dict.fromkeys(strengths)), "knowledge_gaps": list(dict.fromkeys(gaps)),
-            "details": details, "completed_at": datetime.now(timezone.utc).isoformat()}
+            "uncertain_concepts": list(dict.fromkeys(uncertainty)),
+            "counts": counts, "by_bloom_level": by_level, "by_learning_objective": by_objective,
+            "details": details, "theory_summary": record.get("theory_summary", ""),
+            "completed_at": datetime.now(timezone.utc).isoformat()}
 
 
 @router.post("/assessments/pretest/{session_id}/answer")
@@ -119,12 +189,14 @@ def answer_pretest_question(
     auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
 ):
     uid = auth[0]
-    session_ref, _ = _owned_session(uid, session_id)
-    ref = _db().collection("pre_assessments").document(session_id)
+    session_ref, session = _owned_session(uid, session_id)
+    ref = _workspace_pretest_ref(session)
     snapshot = ref.get()
     record = snapshot.to_dict() if snapshot.exists else None
     if not record or record.get("user_id") != uid:
         raise HTTPException(status_code=404, detail="Pre-test not found")
+    if record.get("completed"):
+        raise HTTPException(status_code=409, detail="Pre-test has already been submitted")
     question = next((item for item in record["questions"] if item["id"] == req.question_id), None)
     if not question:
         raise HTTPException(status_code=404, detail="Pre-test question not found")
@@ -134,7 +206,7 @@ def answer_pretest_question(
     expected_id = record["questions"][len(answers)]["id"]
     if req.question_id != expected_id:
         raise HTTPException(status_code=409, detail="Answer questions in order")
-    answers[req.question_id] = req.selected_option
+    answers[req.question_id] = "unsure" if req.selected_option == "E" else req.selected_option
     is_correct = req.selected_option == question["correct_option"]
     response = {"question_id": req.question_id, "is_correct": is_correct,
                 "correct_option": question["correct_option"], "explanation": question["explanation"],
@@ -158,18 +230,21 @@ def submit_pretest(
     auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
 ):
     uid = auth[0]
-    session_ref, _ = _owned_session(uid, session_id)
-    ref = _db().collection("pre_assessments").document(session_id)
+    session_ref, session = _owned_session(uid, session_id)
+    ref = _workspace_pretest_ref(session)
     snapshot = ref.get()
     record = snapshot.to_dict() if snapshot.exists else None
     if not record or record.get("user_id") != uid:
         raise HTTPException(status_code=404, detail="Pre-test not found")
     questions = record["questions"]
-    if set(req.answers) != {item["id"] for item in questions}:
-        raise HTTPException(status_code=422, detail="Answer all pre-test questions before submitting")
-    result = _grade_pretest(record, req.answers)
-    ref.update({"completed": True, "result": result})
-    session_ref.update({"pre_assessment": result})
+    if record.get("completed"):
+        return record["result"]
+    if set(req.answers) - {item["id"] for item in questions}:
+        raise HTTPException(status_code=422, detail="Unknown pre-test question")
+    answers = {key: "unsure" if value == "E" else value for key, value in req.answers.items()}
+    result = _grade_pretest(record, answers)
+    ref.update({"completed": True, "result": result, "answers": answers})
+    session_ref.update({"pre_assessment": result, "theory_summary": record["theory_summary"]})
     _db().collection("users").document(uid).update({"long_term_memory.pre_assessment": {
         "topic": record["topic"], "strengths": result["strengths"], "knowledge_gaps": result["knowledge_gaps"]
     }})
@@ -306,11 +381,11 @@ def generate_topic(
     user_data = check_and_reset_quota(uid)
     knowledge = search_textbook(prompt, n_results=4)
     generation_prompt = f"""
-Create a concise Python learning challenge grounded only in the Think Python reference context below.
+Create a concise Python learning challenge grounded only in the reference context from Introduction to Programming Using Python below.
 If the context does not support the request, say so in the description and do not invent textbook facts.
 Return JSON only with these keys: description (one or two sentences), plan (array of 3 short steps), starting_code (a short incomplete Python starter), category (one of core, data, algorithms, oop, io, async), and level (one of beginner, intermediate, advanced).
 Learner request: {prompt}
-Think Python reference context:
+Textbook reference context:
 {knowledge}
 """
     response = llm.invoke([HumanMessage(content=generation_prompt)])

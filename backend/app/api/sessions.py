@@ -1,10 +1,14 @@
 from datetime import datetime, timezone
+from hashlib import sha256
+import json
 from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
 
 from app.api.auth import get_authenticated_user, _db
+from app.core.lessons import generate_lesson
 from app.models.schemas import (
     CreateSessionRequest,
     LearningSessionPayload,
@@ -12,6 +16,20 @@ from app.models.schemas import (
 )
 
 router = APIRouter()
+
+
+def _workspace_id(uid: str, course_id: str, topic_id: str) -> str:
+    key = json.dumps([uid, course_id, topic_id], ensure_ascii=False)
+    return sha256(key.encode()).hexdigest()
+
+
+def _attach_workspace(uid: str, data: dict[str, Any]) -> dict[str, Any]:
+    course_id = data.get("courseId") or "python"
+    topic_id = data.get("topicId")
+    if not topic_id or topic_id == "custom":
+        topic_id = data["id"]
+    return {**data, "topicId": topic_id, "courseId": course_id,
+            "workspaceId": _workspace_id(uid, course_id, topic_id)}
 
 
 def _session_ref(uid: str, session_id: str):
@@ -24,7 +42,7 @@ def _owned_session(uid: str, session_id: str) -> tuple[Any, dict[str, Any]]:
     data = snapshot.to_dict() if snapshot.exists else None
     if not data or data.get("user_id") != uid or data.get("archived"):
         raise HTTPException(status_code=404, detail="Learning session not found")
-    return ref, data
+    return ref, _attach_workspace(uid, data)
 
 
 @router.get("/sessions", response_model=list[LearningSessionPayload])
@@ -34,7 +52,103 @@ def list_sessions(auth: tuple[str, dict[str, Any], str] = Depends(get_authentica
     records = [doc.to_dict() or {} for doc in docs]
     records = [item for item in records if not item.get("archived")]
     records.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
-    return records
+    return [_attach_workspace(uid, item) for item in records]
+
+
+@router.get("/workspaces/{workspace_id}/chats", response_model=list[LearningSessionPayload])
+def list_workspace_chats(
+    workspace_id: str,
+    auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
+):
+    return [chat for chat in list_sessions(auth) if chat["workspaceId"] == workspace_id]
+
+
+@router.post("/workspaces/{workspace_id}/chats", response_model=LearningSessionPayload, status_code=201)
+def create_workspace_chat(
+    workspace_id: str,
+    auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
+):
+    chats = list_workspace_chats(workspace_id, auth)
+    if not chats:
+        raise HTTPException(status_code=404, detail="Learning workspace not found")
+    source = chats[0]
+    return create_session(CreateSessionRequest(
+        topicId=source["topicId"],
+        title=source["moduleLabel"], courseId=source["courseId"],
+        categoryLabel=(source.get("tags") or ["Python"])[0],
+    ), auth)
+
+
+class WorkspaceResource(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    content: str = Field(max_length=40000)
+
+
+class GeneratedLesson(WorkspaceResource):
+    id: str
+
+
+def _workspace_resources(uid: str, workspace_id: str, kind: str):
+    if kind not in {"files", "notes", "lessons"}:
+        raise HTTPException(status_code=404, detail="Resource category not found")
+    workspace = _db().collection("learning_topic_workspaces").document(workspace_id)
+    snapshot = workspace.get()
+    if not snapshot.exists:
+        chats = _db().collection("learning_sessions").where("user_id", "==", uid).get()
+        for chat in chats:
+            data = _attach_workspace(uid, chat.to_dict() or {})
+            if data["workspaceId"] == workspace_id:
+                workspace.set({"user_id": uid, "courseId": data["courseId"], "topicId": data["topicId"]}, merge=True)
+                return workspace.collection(kind)
+    if (snapshot.to_dict() or {}).get("user_id") != uid:
+        raise HTTPException(status_code=404, detail="Learning workspace not found")
+    return workspace.collection(kind)
+
+
+@router.get("/workspaces/{workspace_id}/resources/{kind}")
+def list_workspace_resources(
+    workspace_id: str, kind: str,
+    auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
+):
+    return [{key: value for key, value in doc.to_dict().items() if key != "sources"}
+            for doc in _workspace_resources(auth[0], workspace_id, kind).get()]
+
+
+@router.post("/workspaces/{workspace_id}/generate-lesson", response_model=GeneratedLesson)
+def generate_workspace_lesson(
+    workspace_id: str,
+    auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
+):
+    lessons = _workspace_resources(auth[0], workspace_id, "lessons")
+    ref = lessons.document("curriculum")
+    stored = ref.get().to_dict()
+    if stored:
+        return stored
+    chats = list_workspace_chats(workspace_id, auth)
+    if not chats:
+        raise HTTPException(404, "Learning workspace has no active topic chat")
+    lesson = generate_lesson(chats[0]["moduleLabel"])
+    now = datetime.now(timezone.utc).isoformat()
+    record = {**lesson, "id": "curriculum", "workspaceId": workspace_id,
+              "created_at": now, "updated_at": now}
+    ref.set(record)
+    return record
+
+
+@router.put("/workspaces/{workspace_id}/resources/{kind}/{resource_id}")
+def save_workspace_resource(
+    workspace_id: str, kind: str, resource_id: str, req: WorkspaceResource,
+    auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
+):
+    ref = _workspace_resources(auth[0], workspace_id, kind).document(resource_id)
+    if kind == "lessons" and resource_id == "curriculum":
+        raise HTTPException(409, "Generated curriculum is read-only")
+    previous = ref.get().to_dict() or {}
+    now = datetime.now(timezone.utc).isoformat()
+    record = {**req.model_dump(), "id": resource_id, "workspaceId": workspace_id,
+              "created_at": previous.get("created_at", now), "updated_at": now}
+    ref.set(record)
+    return record
 
 
 @router.get("/sessions/learned-topics", response_model=list[LearnedTopicResponse])
@@ -72,6 +186,7 @@ def create_session(
     record = {
         "id": session_id,
         "topicId": req.topicId,
+        "courseId": req.courseId,
         "moduleLabel": req.title,
         "title": req.title,
         "thaiTitle": req.title,
@@ -87,6 +202,10 @@ def create_session(
         "updated_at": now,
         "archived": False,
     }
+    record = _attach_workspace(uid, record)
+    _db().collection("learning_topic_workspaces").document(record["workspaceId"]).set({
+        "user_id": uid, "courseId": record["courseId"], "topicId": record["topicId"],
+    }, merge=True)
     _session_ref(uid, session_id).set(record)
     return record
 
@@ -106,12 +225,14 @@ def save_session(
     auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
 ):
     uid = auth[0]
-    ref, _ = _owned_session(uid, session_id)
+    ref, previous = _owned_session(uid, session_id)
     if req.id != session_id:
         raise HTTPException(status_code=422, detail="Session ID does not match request path")
     record = req.model_dump()
-    record.update({"user_id": uid, "updated_at": datetime.now(timezone.utc).isoformat(), "archived": False})
-    ref.set(record)
+    for key in ("courseId", "topicId", "workspaceId"):
+        record[key] = previous[key]
+    record.update({"updated_at": datetime.now(timezone.utc).isoformat()})
+    ref.set(record, merge=True)
     return record
 
 

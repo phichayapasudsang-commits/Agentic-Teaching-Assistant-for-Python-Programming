@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from langchain_core.messages import AIMessage, HumanMessage
 
 from app.api.auth import get_authenticated_user, _db
+from app.api.catalog import _workspace_pretest_ref
 from app.api.sessions import _owned_session
 from app.models.schemas import ChatRequest, CodeRequest, ChatResponse, CodeResponse, SessionMessage
 from app.graph.workflow import app_graph
@@ -37,7 +38,12 @@ async def chat_endpoint(
     
     # 1. ตรวจสอบโควต้า Token (Lazy Reset 70,000 tokens/วัน)
     user_data = check_and_reset_quota(user_id)
-    long_term_memory = user_data.get("long_term_memory", {})
+    assessment = _workspace_pretest_ref(session_data).get().to_dict() or {}
+    long_term_memory = {"pre_assessment": assessment.get("result", {})}
+    workspace = _db().collection("learning_topic_workspaces").document(session_data["workspaceId"])
+    lesson = workspace.collection("lessons").document("curriculum").get().to_dict() or {}
+    teaching_sections = [section for section in lesson.get("sections", []) if section["supported"]]
+    teaching_step = min(max(0, session_data.get("teaching_step", 0)), len(teaching_sections))
     usage_quota = user_data.get("usage_quota", {})
 
     # 2. เตรียม Session ใน Firestore
@@ -45,7 +51,7 @@ async def chat_endpoint(
 
     # 3. ส่งข้อมูลให้ LangGraph รัน
     history = []
-    for item in session_data.get("messages", []):
+    for item in session_data.get("messages", [])[-12:]:
         if item.get("sender") == "user":
             history.append(HumanMessage(content=item.get("text", "")))
         elif item.get("sender") == "ai":
@@ -57,7 +63,10 @@ async def chat_endpoint(
         "session_id": req.session_id,
         "latest_action": "chat",
         "chat_history": [*history, user_message],
-        "is_first_topic": req.is_first_topic and not session_data.get("messages"),
+        "is_first_topic": req.is_first_topic and not session_data.get("messages") and not teaching_sections,
+        "teaching_section": teaching_sections[teaching_step] if teaching_step < len(teaching_sections) else None,
+        "teaching_complete": bool(teaching_sections) and teaching_step == len(teaching_sections),
+        "topic_title": session_data["moduleLabel"],
         "long_term_memory": long_term_memory
     }
     if req.is_first_topic:
@@ -69,6 +78,8 @@ async def chat_endpoint(
     dynamic_plan = result.get("dynamic_plan", [])
     starting_code = result.get("starting_code", "")
     current_step = result.get("current_step", 0)
+    if result.get("advance_teaching") and teaching_step < len(teaching_sections):
+        teaching_step += 1
     timestamp = datetime.now().astimezone().strftime("%H:%M")
     user_message_payload = SessionMessage(
         id=f"msg-{uuid4().hex}", sender="user", senderName="You", text=req.message, timestamp=timestamp
@@ -83,6 +94,7 @@ async def chat_endpoint(
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "status": "in_progress",
+        "teaching_step": teaching_step,
         "codeSnippet": starting_code or session_data.get("codeSnippet", ""),
     }, merge=True)
 
@@ -118,11 +130,11 @@ async def run_code_endpoint(
     auth: tuple[str, dict, str] = Depends(get_authenticated_user),
 ):
     user_id = auth[0]
-    _owned_session(user_id, req.session_id)
+    _, session_data = _owned_session(user_id, req.session_id)
     
     # 1. ตรวจสอบโควต้า Token (Lazy Reset 70,000 tokens/วัน)
     user_data = check_and_reset_quota(user_id)
-    long_term_memory = user_data.get("long_term_memory", {})
+    long_term_memory = {"pre_assessment": session_data.get("pre_assessment", {})}
     usage_quota = user_data.get("usage_quota", {})
 
     execution = req.execution_result

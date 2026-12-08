@@ -17,3 +17,7 @@ class TutorState(TypedDict, total=False):
     tokens_used: int
     long_term_memory: Dict[str, Any]
     retrieved_knowledge: str
+    topic_title: str
+    teaching_section: Optional[Dict[str, Any]]
+    teaching_complete: bool
+    advance_teaching: bool

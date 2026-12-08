@@ -113,6 +113,42 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(archived.status_code, 204)
         self.assertNotIn(session_id, [item["id"] for item in self.client.get("/api/sessions", headers=headers).json()])
 
+    def test_generated_lesson_is_reused_and_sources_stay_private(self):
+        headers = self.headers(self.register()["access_token"])
+        session = self.client.post("/api/sessions", headers=headers, json={"topicId": "loops", "title": "Loops"}).json()
+        root = f"/api/workspaces/{session['workspaceId']}"
+        lesson = {"title": "Loops", "content": "Loop lesson", "sections": [],
+                  "sources": [{"chunk_id": "one", "metadata": {"page": 99}}]}
+        with patch("app.api.sessions.generate_lesson", return_value=lesson) as generate:
+            first = self.client.post(f"{root}/generate-lesson", headers=headers)
+            second = self.client.post(f"{root}/generate-lesson", headers=headers)
+            generate.assert_called_once_with("Loops")
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(first.json(), second.json())
+        self.assertNotIn("sources", first.json())
+        listed = self.client.get(f"{root}/resources/lessons", headers=headers)
+        self.assertNotIn("sources", listed.json()[0])
+
+    def test_workspace_separates_chats_and_resources(self):
+        headers = self.headers(self.register()["access_token"])
+        stranger = self.headers(self.register("stranger@example.test")["access_token"])
+        loops = self.client.post("/api/sessions", headers=headers, json={"topicId": "loops", "title": "Loops"}).json()
+        variables = self.client.post("/api/sessions", headers=headers, json={"topicId": "variables", "title": "Variables"}).json()
+        root = f"/api/workspaces/{loops['workspaceId']}"
+        other = f"/api/workspaces/{variables['workspaceId']}"
+        second = self.client.post(f"{root}/chats", headers=headers).json()
+        self.assertEqual(second["workspaceId"], loops["workspaceId"])
+        self.assertNotEqual(second["id"], loops["id"])
+        self.assertEqual(second["messages"], [])
+        for path, source in ((root, "loop source"), (other, "variable source")):
+            saved = self.client.put(f"{path}/resources/files/main", headers=headers,
+                                    json={"title": "main.py", "content": source})
+            self.assertEqual(saved.status_code, 200, saved.text)
+        self.client.delete(f"/api/sessions/{loops['id']}", headers=headers)
+        self.assertEqual(self.client.get(f"{root}/resources/files", headers=headers).json()[0]["content"], "loop source")
+        self.assertEqual(self.client.get(f"{other}/resources/files", headers=headers).json()[0]["content"], "variable source")
+        self.assertEqual(self.client.get(f"{root}/resources/files", headers=stranger).status_code, 404)
+
     def test_chat_persists_frontend_messages_and_returns_contract(self):
         account = self.register()
         headers = self.headers(account["access_token"])
@@ -244,6 +280,8 @@ class ApiContractTests(unittest.TestCase):
             "id": f"q{i}", "prompt": f"Question {i}",
             "options": [{"key": key, "text": key} for key in "ABCD"],
             "correct_option": "A", "explanation": f"Explanation {i}", "concept": f"Concept {i}",
+            "learning_objective": f"Objective {i}", "difficulty": "beginner",
+            "bloom_level": (1, 1, 2, 2, 3, 3, 4, 4, 5, 6)[i - 1],
         } for i in range(1, 11)]
 
         class FakeAiResponse:
@@ -262,6 +300,9 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(generated.status_code, 200, generated.text)
         self.assertEqual(len(generated.json()["questions"]), 10)
         self.assertNotIn("correct_option", generated.text)
+        self.assertEqual([option["key"] for option in generated.json()["questions"][0]["options"]],
+                         ["A", "B", "C", "D", "E"])
+        self.assertEqual(generated.json()["questions"][0]["learning_objective"], "Objective 1")
 
         first = self.client.post(f"/api/assessments/pretest/{session['id']}/answer", headers=headers, json={
             "question_id": "q1", "selected_option": "A",
@@ -273,17 +314,27 @@ class ApiContractTests(unittest.TestCase):
             "question_id": "q1", "selected_option": "A",
         })
         self.assertEqual(duplicate.status_code, 409)
-        final = None
-        for i in range(2, 11):
-            final = self.client.post(f"/api/assessments/pretest/{session['id']}/answer", headers=headers, json={
-                "question_id": f"q{i}", "selected_option": "A" if i < 9 else "B",
-            })
-            self.assertEqual(final.status_code, 200, final.text)
-        self.assertTrue(final.json()["completed"])
-        self.assertEqual(final.json()["result"]["score"], 8)
+        final = self.client.post(f"/api/assessments/pretest/{session['id']}/submit", headers=headers, json={
+            "answers": {"q1": "A", "q2": "A", "q3": "A", "q4": "B", "q10": "E"},
+        })
+        self.assertEqual(final.status_code, 200, final.text)
+        self.assertEqual(final.json()["score"], 3)
+        self.assertEqual(final.json()["counts"], {"correct": 3, "incorrect": 1, "unsure": 1, "unanswered": 5})
+        self.assertEqual(final.json()["by_bloom_level"]["1"]["correct"], 2)
+        self.assertEqual(final.json()["by_bloom_level"]["6"]["unsure"], 1)
+        self.assertEqual(final.json()["by_learning_objective"]["Objective 5"]["unanswered"], 1)
         self.assertEqual(final.json()["theory_summary"], "ทฤษฎีเรื่อง Loops")
         stored = self.db.collection("learning_sessions").document(session["id"]).get().to_dict()
-        self.assertEqual(stored["pre_assessment"]["knowledge_gaps"], ["Concept 9", "Concept 10"])
+        self.assertEqual(stored["pre_assessment"]["knowledge_gaps"], ["Concept 4"])
+        self.assertEqual(stored["pre_assessment"]["uncertain_concepts"], ["Concept 10"])
+        self.assertEqual(stored["pre_assessment"]["details"][-1]["selected_option"], "unsure")
+        self.assertFalse(stored["pre_assessment"]["details"][-1]["is_correct"])
+        second = self.client.post(f"/api/workspaces/{session['workspaceId']}/chats", headers=headers).json()
+        resumed = self.client.post("/api/assessments/pretest", headers=headers,
+                                   json={"session_id": second["id"], "topic": "Loops"})
+        self.assertEqual(resumed.status_code, 200, resumed.text)
+        self.assertEqual(resumed.json()["id"], generated.json()["id"])
+        self.assertEqual(resumed.json()["result"]["score"], 3)
 
     def test_pretest_generation_failure_is_retryable(self):
         account = self.register()

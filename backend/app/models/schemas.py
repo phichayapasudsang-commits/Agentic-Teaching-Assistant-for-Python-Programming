@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Literal, Optional, List
 from pydantic import BaseModel, Field
 
 class ChatRequest(BaseModel):
@@ -133,12 +133,15 @@ class GeneratePretestRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=200)
     regenerate: bool = False
 
+PretestOption = Literal["A", "B", "C", "D", "E", "unsure"]
+
+
 class SubmitPretestRequest(BaseModel):
-    answers: dict[str, str]
+    answers: dict[str, PretestOption]
 
 class AnswerPretestRequest(BaseModel):
     question_id: str = Field(min_length=1, max_length=40)
-    selected_option: str = Field(pattern="^[A-D]$")
+    selected_option: PretestOption
 
 class ChatActionCard(BaseModel):
     type: str
@@ -160,6 +163,8 @@ class SessionMessage(BaseModel):
 class LearningSessionPayload(BaseModel):
     id: str
     topicId: str
+    courseId: str = "python"
+    workspaceId: str = ""
     moduleLabel: str
     title: str
     thaiTitle: Optional[str] = None
@@ -173,6 +178,7 @@ class LearningSessionPayload(BaseModel):
     codeSnippet: Optional[str] = ""
 
 class CreateSessionRequest(BaseModel):
+    courseId: str = Field(default="python", min_length=1, max_length=120)
     topicId: str = "custom"
     title: str = "New learning session"
     categoryLabel: str = "Python"

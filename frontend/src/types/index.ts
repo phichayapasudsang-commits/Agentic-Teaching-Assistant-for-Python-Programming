@@ -91,6 +91,8 @@ export interface Badge {
 
 export interface LearningSession {
   id: string;
+  workspaceId?: string;
+  courseId?: string;
   topicId: string;
   moduleLabel: string;
   title: string;

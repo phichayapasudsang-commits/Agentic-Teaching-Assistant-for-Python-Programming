@@ -1,5 +1,6 @@
 import os
 import logging
+import re
 from typing import Optional, List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ _chroma_client = None
 _collection = None
 
 def get_chroma_collection():
-    """เชื่อมต่อกับ Chroma PersistentClient และดึง Collection ตำราเรียน Think Python"""
+    """Open the existing Liang textbook collection."""
     global _chroma_client, _collection
     if _collection is not None:
         return _collection
@@ -32,17 +33,18 @@ def get_chroma_collection():
         logger.error(f"เกิดข้อผิดพลาดในการโหลด Chroma Collection: {e}")
         return None
 
-def search_textbook(query: str, n_results: int = 3) -> str:
-    """
-    สืบค้นเนื้อหาจาก Vector Database (ตำรา Think Python)
-    และจัดรูปแบบข้อความให้อยู่ในรูป Context สำหรับป้อนให้ Agent
-    """
+def clean_text(text: str) -> str:
+    text = re.sub(r"[\x00-\x08\x0b-\x1f]", "", text)
+    return re.sub(r"(?im)^\s*(?:\d{1,4}|(?:page|หน้า)\s*\d+(?:\s*of\s*\d+)?)\s*$", "", text).strip()
+
+
+def retrieve_chunks(query: str, n_results: int = 3) -> list[dict]:
     if not query or not query.strip():
-        return ""
+        return []
 
     collection = get_chroma_collection()
     if collection is None:
-        return "ไม่สามารถเชื่อมต่อฐานข้อมูลตำรา Think Python ได้"
+        return []
 
     try:
         results = collection.query(
@@ -50,21 +52,19 @@ def search_textbook(query: str, n_results: int = 3) -> str:
             n_results=n_results
         )
 
-        documents = results.get("documents", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-
-        if not documents:
-            return "ไม่พบเนื้อหาที่เกี่ยวข้องในตำรา Think Python"
-
-        formatted_sections = []
-        for i, (doc, meta) in enumerate(zip(documents, metadatas), 1):
-            page = meta.get("page", "ไม่ระบุ")
-            source = meta.get("source", "thinkpython2.pdf")
-            header = f"[อ้างอิงตำรา Think Python หน้า {page}]"
-            formatted_sections.append(f"{header}\n{doc.strip()}")
-
-        context = "\n\n---\n\n".join(formatted_sections)
-        return context
+        documents = results.get("documents") or [[]]
+        metadatas = (results.get("metadatas") or [[]])[0]
+        chunks = []
+        for index, (chunk_id, doc) in enumerate(zip(results["ids"][0], documents[0])):
+            content = clean_text(doc or "")
+            if content:
+                metadata = (metadatas[index] or {}) if index < len(metadatas) else {}
+                chunks.append({"id": chunk_id, "content": content, "metadata": metadata})
+        return chunks
     except Exception as e:
         logger.error(f"เกิดข้อผิดพลาดในการสืบค้น Vector DB: {e}")
-        return f"เกิดข้อผิดพลาดในการสืบค้น: {str(e)}"
+        return []
+
+
+def search_textbook(query: str, n_results: int = 3) -> str:
+    return "\n\n".join(dict.fromkeys(chunk["content"] for chunk in retrieve_chunks(query, n_results)))

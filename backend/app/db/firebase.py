@@ -150,11 +150,14 @@ class MockCollectionReference:
         self.name = name
         self.path = path or name
         self.store = {}
+        self._documents = {}
 
     def document(self, doc_id: str = None):
         if not doc_id:
             doc_id = uuid.uuid4().hex
-        return MockDocumentReference(doc_id, self.store, self.path)
+        if doc_id not in self._documents:
+            self._documents[doc_id] = MockDocumentReference(doc_id, self.store, self.path)
+        return self._documents[doc_id]
 
     def add(self, data: dict):
         doc_id = uuid.uuid4().hex
