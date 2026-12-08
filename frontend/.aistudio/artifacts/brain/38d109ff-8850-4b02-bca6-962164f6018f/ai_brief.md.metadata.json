@@ -1,0 +1,5 @@
+{
+  "summary":  "AI Brief and Technical Specification for PyTutor Agent. Contains full architectural overview, UX guidelines (50/50 split layout, 11px font, non-redundant controls, Socratic prompt constitution), data contracts, and verification commands.",
+  "updatedAt":  "2026-11-02T09:13:24.341346559Z",
+  "userFacing":  true
+}

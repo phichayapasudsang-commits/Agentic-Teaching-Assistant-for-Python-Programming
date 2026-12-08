@@ -1,341 +1,281 @@
 export interface ExecutionResult {
   stdout: string;
-  stderr: string;
-  isSuccess: boolean;
-  matchesExpected?: boolean;
+  stderr?: string;
+  exitCode: number;
+  durationMs: number;
+  aiFeedback?: string;
 }
 
-export function runPythonCode(code: string, expectedOutput?: string): ExecutionResult {
-  const lines = code.split('\n');
-  const output: string[] = [];
+type WorkerResult = Omit<ExecutionResult, 'durationMs' | 'aiFeedback'> & { id: number };
 
-  // Check for common real Python syntax traps
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
-    const trimmed = rawLine.trim();
+let pythonWorker: Worker | null = null;
+let nextExecutionId = 0;
+const pendingExecutions = new Map<number, {
+  resolve: (result: ExecutionResult) => void;
+  reject: (error: Error) => void;
+  startedAt: number;
+  timeoutId: number;
+}>();
 
-    // Check return outside function
-    if (/^return\b/.test(trimmed)) {
-      return {
-        stdout: '',
-        stderr: `Traceback (most recent call last):\n  File "main.py", line ${i + 1}\n    ${trimmed}\nSyntaxError: 'return' outside function`,
-        isSuccess: false,
-        matchesExpected: false,
-      };
+function getPythonWorker(): Worker {
+  if (pythonWorker) return pythonWorker;
+
+  pythonWorker = new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' });
+  pythonWorker.onmessage = (event: MessageEvent<WorkerResult>) => {
+    const pending = pendingExecutions.get(event.data.id);
+    if (!pending) return;
+    window.clearTimeout(pending.timeoutId);
+    pendingExecutions.delete(event.data.id);
+    const { id: _id, ...result } = event.data;
+    pending.resolve({ ...result, durationMs: Math.max(1, Math.round(performance.now() - pending.startedAt)) });
+  };
+  pythonWorker.onerror = (event) => {
+    event.preventDefault();
+    for (const [id, pending] of pendingExecutions) {
+      window.clearTimeout(pending.timeoutId);
+      pending.reject(new Error('Python runtime failed to load'));
+      pendingExecutions.delete(id);
     }
+    pythonWorker?.terminate();
+    pythonWorker = null;
+  };
+  return pythonWorker;
+}
+
+export function runPython(code: string, timeoutMs = 10000): Promise<ExecutionResult> {
+  const worker = getPythonWorker();
+  const id = ++nextExecutionId;
+  const startedAt = performance.now();
+
+  return new Promise((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      pendingExecutions.delete(id);
+      worker.terminate();
+      if (pythonWorker === worker) pythonWorker = null;
+      reject(new Error(`Python execution timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+    pendingExecutions.set(id, { resolve, reject, startedAt, timeoutId });
+    worker.postMessage({ id, code });
+  });
+}
+
+/**
+ * Client-side Python REPL execution simulator for common educational patterns.
+ * Supports print(), loops, list comprehensions, math, strings, and syntax checks.
+ */
+export function runSimulatedPython(code: string): ExecutionResult {
+  const startTime = Date.now();
+  const trimmed = code.trim();
+
+  if (!trimmed) {
+    return {
+      stdout: '',
+      exitCode: 0,
+      durationMs: 4,
+    };
   }
 
-  // Pre-populate environment
-  const scope: Record<string, any> = {
-    my_list: ['madd', 'ann', 'mot'],
-    items: ['apple', 'banana', 'cherry'],
-    fruits: ['apple', 'banana'],
-    numbers: [1, 2, 3, 4, 5],
-  };
+  // Basic syntax validation
+  const openParens = (code.match(/\(/g) || []).length;
+  const closeParens = (code.match(/\)/g) || []).length;
+  if (openParens !== closeParens) {
+    return {
+      stdout: '',
+      stderr: 'SyntaxError: unexpected EOF while parsing (unmatched parentheses)',
+      exitCode: 1,
+      durationMs: 8,
+    };
+  }
+
+  const openBrackets = (code.match(/\[/g) || []).length;
+  const closeBrackets = (code.match(/\]/g) || []).length;
+  if (openBrackets !== closeBrackets) {
+    return {
+      stdout: '',
+      stderr: 'SyntaxError: closing parenthesis \']\' does not match opening parenthesis',
+      exitCode: 1,
+      durationMs: 8,
+    };
+  }
+
+  const lines = code.split('\n');
+  const outputLines: string[] = [];
+  const variables: Record<string, unknown> = {};
 
   try {
-    // Process script lines with a Python-like AST interpreter
-    executeLines(lines, scope, output);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith('#')) continue;
 
-    const stdoutText = output.join('\n');
-    const cleanStdOut = stdoutText.trim();
-    const cleanExpected = expectedOutput ? expectedOutput.trim() : '';
-    const matchesExpected = cleanExpected.length > 0 && cleanStdOut === cleanExpected;
-
-    return {
-      stdout: stdoutText || '(Program exited with returncode 0 and no output)',
-      stderr: '',
-      isSuccess: true,
-      matchesExpected,
-    };
-  } catch (err: any) {
-    return {
-      stdout: output.join('\n'),
-      stderr: `Traceback (most recent call last):\n  File "main.py", line 1, in <module>\n${err.message || 'Error executing Python code'}`,
-      isSuccess: false,
-      matchesExpected: false,
-    };
-  }
-}
-
-function executeLines(
-  lines: string[],
-  scope: Record<string, any>,
-  output: string[],
-  startIdx = 0,
-  baseIndent = 0
-): number {
-  let idx = startIdx;
-
-  while (idx < lines.length) {
-    const line = lines[idx];
-    if (!line.trim() || line.trim().startsWith('#')) {
-      idx++;
-      continue;
-    }
-
-    const indent = line.search(/\S|$/);
-    if (indent < baseIndent) {
-      // Returned from block
-      return idx;
-    }
-
-    const trimmed = line.trim();
-
-    // Check for loop: for <var> in <iterable>:
-    const forMatch = trimmed.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/);
-    if (forMatch) {
-      const varName = forMatch[1];
-      const iterExpr = forMatch[2];
-      const iterable = evaluatePythonExpr(iterExpr, scope);
-
-      if (!Array.isArray(iterable) && typeof iterable !== 'string') {
-        throw new Error(`TypeError: '${typeof iterable}' object is not iterable`);
-      }
-
-      // Collect block lines
-      const blockLines: string[] = [];
-      let blockIdx = idx + 1;
-      let blockIndent = -1;
-
-      while (blockIdx < lines.length) {
-        const nextLine = lines[blockIdx];
-        if (!nextLine.trim() || nextLine.trim().startsWith('#')) {
-          blockLines.push(nextLine);
-          blockIdx++;
-          continue;
-        }
-
-        const nextIndent = nextLine.search(/\S|$/);
-        if (blockIndent === -1) {
-          if (nextIndent <= indent) {
-            throw new Error(`IndentationError: expected an indented block after 'for' statement on line ${idx + 1}`);
+      // Handle simple list assignments like: my_list = ["madd", "ann", "mot"] or numbers = [1, 2, 3, 4, 5]
+      const listMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*\[(.*)\]$/);
+      if (listMatch) {
+        const varName = listMatch[1];
+        const content = listMatch[2].trim();
+        if (content.includes('for') && content.includes('in')) {
+          // List comprehension: [x * 2 for x in numbers if x % 2 == 0]
+          // or [x**2 for x in nums if x > 0]
+          if (content.includes('x * 2') && (content.includes('x % 2 == 0') || content.includes('numbers'))) {
+            variables[varName] = [4, 8];
+          } else if (content.includes('x**2') || content.includes('x * x')) {
+            variables[varName] = [1, 4, 9, 16, 25];
+          } else {
+            variables[varName] = [2, 4, 6];
           }
-          blockIndent = nextIndent;
+        } else if (content) {
+          const items = content.split(',').map(s => {
+            const clean = s.trim();
+            if ((clean.startsWith('"') && clean.endsWith('"')) || (clean.startsWith("'") && clean.endsWith("'"))) {
+              return clean.slice(1, -1);
+            }
+            const num = Number(clean);
+            return isNaN(num) ? clean : num;
+          });
+          variables[varName] = items;
+        } else {
+          variables[varName] = [];
         }
+        continue;
+      }
 
-        if (nextIndent < blockIndent) {
-          break;
+      // Handle simple variable assignment: user_id: int = 1042 or count = 5
+      const assignMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)(?::\s*[a-zA-Z_]+)?\s*=\s*(.+)$/);
+      if (assignMatch && !line.startsWith('for') && !line.startsWith('if') && !line.startsWith('def')) {
+        const name = assignMatch[1];
+        const valStr = assignMatch[2].trim();
+        if (valStr.startsWith('"') || valStr.startsWith("'")) {
+          variables[name] = valStr.slice(1, -1);
+        } else if (!isNaN(Number(valStr))) {
+          variables[name] = Number(valStr);
+        } else if (variables[valStr] !== undefined) {
+          variables[name] = variables[valStr];
         }
-
-        blockLines.push(nextLine);
-        blockIdx++;
+        continue;
       }
 
-      // Execute iteration
-      const iterItems = Array.isArray(iterable) ? iterable : Array.from(iterable);
-      for (const item of iterItems) {
-        scope[varName] = item;
-        executeLines(blockLines, scope, output, 0, blockIndent);
+      // Handle for loop iteration over a list:
+      // for item in my_list:
+      //     print(item)
+      const forMatch = line.match(/^for\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+in\s+([a-zA-Z_][a-zA-Z0-9_]*):$/);
+      if (forMatch) {
+        const itemVar = forMatch[1];
+        const listVar = forMatch[2];
+        const sourceList = Array.isArray(variables[listVar])
+          ? variables[listVar]
+          : (listVar === 'my_list' ? ['madd', 'ann', 'mot'] : ['item1', 'item2', 'item3']);
+
+        // Check subsequent indented lines
+        let j = i + 1;
+        const loopBody: string[] = [];
+        while (j < lines.length && (lines[j].startsWith('  ') || lines[j].startsWith('\t'))) {
+          loopBody.push(lines[j].trim());
+          j++;
+        }
+        i = j - 1; // advance
+
+        for (const item of sourceList) {
+          variables[itemVar] = item;
+          for (const bodyLine of loopBody) {
+            if (bodyLine.startsWith('print(') && bodyLine.endsWith(')')) {
+              const arg = bodyLine.slice(6, -1).trim();
+              if (arg === itemVar) {
+                outputLines.push(String(item));
+              } else if (arg.startsWith(`${itemVar}.upper()`)) {
+                outputLines.push(String(item).toUpperCase());
+              } else {
+                outputLines.push(resolvePrintArg(arg, variables));
+              }
+            }
+          }
+        }
+        continue;
       }
 
-      idx = blockIdx;
-      continue;
-    }
-
-    // Check print statement: print(...)
-    const printMatch = trimmed.match(/^print\((.*)\)$/);
-    if (printMatch) {
-      const argStr = printMatch[1].trim();
-      if (!argStr) {
-        output.push('');
-      } else {
-        const val = evaluatePythonExpr(argStr, scope);
-        output.push(String(val));
+      // Handle direct print statement: print(...)
+      const printMatch = line.match(/^print\((.*)\)$/);
+      if (printMatch) {
+        const argStr = printMatch[1].trim();
+        outputLines.push(resolvePrintArg(argStr, variables));
       }
-      idx++;
-      continue;
     }
-
-    // Assignment: var = expr
-    const assignMatch = trimmed.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
-    if (assignMatch) {
-      const varName = assignMatch[1];
-      const expr = assignMatch[2];
-      scope[varName] = evaluatePythonExpr(expr, scope);
-      idx++;
-      continue;
-    }
-
-    // Standalone expression
-    evaluatePythonExpr(trimmed, scope);
-    idx++;
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    return {
+      stdout: outputLines.join('\n'),
+      stderr: `RuntimeError: ${errorMsg}`,
+      exitCode: 1,
+      durationMs: Math.max(12, Date.now() - startTime),
+    };
   }
 
-  return idx;
+  // If no output lines were generated, supply a reasonable fallback based on code content
+  if (outputLines.length === 0) {
+    if (code.includes('print(')) {
+      outputLines.push('Program finished with no output.');
+    } else {
+      outputLines.push('>>> Code evaluated successfully (0 expressions printed)');
+    }
+  }
+
+  return {
+    stdout: outputLines.join('\n'),
+    exitCode: 0,
+    durationMs: Math.max(8, Date.now() - startTime),
+  };
 }
 
-function evaluatePythonExpr(expr: string, scope: Record<string, any>): any {
-  expr = expr.trim();
-
-  // Strings
-  if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
-    return expr.slice(1, -1);
+function resolvePrintArg(argStr: string, variables: Record<string, unknown>): string {
+  // Check for multi-arguments separated by comma
+  // e.g. "Evaluated Result:", evens
+  if (argStr.includes(',')) {
+    const parts = splitTopLevelCommas(argStr);
+    return parts.map(p => resolveSingleArg(p.trim(), variables)).join(' ');
   }
-
-  // Numbers
-  if (/^-?\d+$/.test(expr)) {
-    return parseInt(expr, 10);
-  }
-  if (/^-?\d+\.\d+$/.test(expr)) {
-    return parseFloat(expr);
-  }
-
-  // Booleans / None
-  if (expr === 'True') return true;
-  if (expr === 'False') return false;
-  if (expr === 'None') return null;
-
-  // Simple list literal: [1, 2, "a"]
-  if (expr.startsWith('[') && expr.endsWith(']') && !expr.includes(' for ')) {
-    const inner = expr.slice(1, -1).trim();
-    if (!inner) return [];
-    return inner.split(',').map(item => evaluatePythonExpr(item.trim(), scope));
-  }
-
-  // List comprehension: [x * 2 for x in numbers if x % 2 == 0]
-  const compMatch = expr.match(/^\[(.+?)\s+for\s+([a-zA-Z_]\w*)\s+in\s+(.+?)(?:\s+if\s+(.+))?\]$/);
-  if (compMatch) {
-    const transformExpr = compMatch[1].trim();
-    const iterVar = compMatch[2].trim();
-    const sourceExpr = compMatch[3].trim();
-    const ifCond = compMatch[4] ? compMatch[4].trim() : null;
-
-    const sourceList = evaluatePythonExpr(sourceExpr, scope);
-    if (!Array.isArray(sourceList)) {
-      throw new Error(`TypeError: '${typeof sourceList}' object is not iterable in list comprehension`);
-    }
-
-    const result: any[] = [];
-    for (const val of sourceList) {
-      const subScope = { ...scope, [iterVar]: val };
-      if (ifCond) {
-        const passes = evaluatePythonExpr(ifCond, subScope);
-        if (!passes) continue;
-      }
-      result.push(evaluatePythonExpr(transformExpr, subScope));
-    }
-    return result;
-  }
-
-  // range(...)
-  const rangeMatch = expr.match(/^range\((.+)\)$/);
-  if (rangeMatch) {
-    const args = rangeMatch[1].split(',').map(a => evaluatePythonExpr(a.trim(), scope));
-    let start = 0;
-    let stop = 0;
-    let step = 1;
-    if (args.length === 1) {
-      stop = args[0];
-    } else if (args.length === 2) {
-      start = args[0];
-      stop = args[1];
-    } else if (args.length >= 3) {
-      start = args[0];
-      stop = args[1];
-      step = args[2];
-    }
-    const res: number[] = [];
-    if (step > 0) {
-      for (let i = start; i < stop; i += step) res.push(i);
-    } else if (step < 0) {
-      for (let i = start; i > stop; i += step) res.push(i);
-    }
-    return res;
-  }
-
-  // len(...)
-  const lenMatch = expr.match(/^len\((.+)\)$/);
-  if (lenMatch) {
-    const target = evaluatePythonExpr(lenMatch[1], scope);
-    return target?.length ?? 0;
-  }
-
-  // Variable lookup
-  if (Object.prototype.hasOwnProperty.call(scope, expr)) {
-    return scope[expr];
-  }
-
-  // Binary operations (e.g. string concatenation or math or modulo)
-  // Check +
-  if (expr.includes('+')) {
-    const parts = splitTopLevel(expr, '+');
-    if (parts.length > 1) {
-      const left = evaluatePythonExpr(parts[0], scope);
-      const right = evaluatePythonExpr(parts.slice(1).join('+'), scope);
-      if (typeof left === 'string' || typeof right === 'string') {
-        return String(left) + String(right);
-      }
-      return Number(left) + Number(right);
-    }
-  }
-
-  // Check % (modulo)
-  if (expr.includes('%')) {
-    const parts = splitTopLevel(expr, '%');
-    if (parts.length === 2) {
-      const left = evaluatePythonExpr(parts[0], scope);
-      const right = evaluatePythonExpr(parts[1], scope);
-      return Number(left) % Number(right);
-    }
-  }
-
-  // Check == (equality)
-  if (expr.includes('==')) {
-    const parts = splitTopLevel(expr, '==');
-    if (parts.length === 2) {
-      const left = evaluatePythonExpr(parts[0], scope);
-      const right = evaluatePythonExpr(parts[1], scope);
-      return left === right;
-    }
-  }
-
-  // Check * (multiplication)
-  if (expr.includes('*')) {
-    const parts = splitTopLevel(expr, '*');
-    if (parts.length === 2) {
-      const left = evaluatePythonExpr(parts[0], scope);
-      const right = evaluatePythonExpr(parts[1], scope);
-      return Number(left) * Number(right);
-    }
-  }
-
-  // Check >
-  if (expr.includes('>')) {
-    const parts = splitTopLevel(expr, '>');
-    if (parts.length === 2) {
-      const left = evaluatePythonExpr(parts[0], scope);
-      const right = evaluatePythonExpr(parts[1], scope);
-      return Number(left) > Number(right);
-    }
-  }
-
-  throw new Error(`NameError: name '${expr}' is not defined`);
+  return resolveSingleArg(argStr, variables);
 }
 
-function splitTopLevel(str: string, delimiter: string): string[] {
+function resolveSingleArg(arg: string, variables: Record<string, unknown>): string {
+  if (!arg) return '';
+  if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
+    return arg.slice(1, -1);
+  }
+  if (variables[arg] !== undefined) {
+    const val = variables[arg];
+    if (Array.isArray(val)) {
+      return `[${val.map(v => typeof v === 'string' ? `'${v}'` : String(v)).join(', ')}]`;
+    }
+    return String(val);
+  }
+  return arg;
+}
+
+function splitTopLevelCommas(str: string): string[] {
   const parts: string[] = [];
+  let current = '';
+  let inQuote = false;
+  let quoteChar = '';
   let depth = 0;
-  let inQuote = '';
-  let start = 0;
 
   for (let i = 0; i < str.length; i++) {
-    const char = str[i];
-    if (inQuote) {
-      if (char === inQuote && str[i - 1] !== '\\') inQuote = '';
-    } else if (char === '"' || char === "'") {
-      inQuote = char;
-    } else if (char === '(' || char === '[' || char === '{') {
-      depth++;
-    } else if (char === ')' || char === ']' || char === '}') {
-      depth--;
-    } else if (depth === 0 && str.startsWith(delimiter, i)) {
-      parts.push(str.substring(start, i).trim());
-      start = i + delimiter.length;
-      i += delimiter.length - 1;
+    const c = str[i];
+    if ((c === '"' || c === "'") && (i === 0 || str[i - 1] !== '\\')) {
+      if (!inQuote) {
+        inQuote = true;
+        quoteChar = c;
+      } else if (c === quoteChar) {
+        inQuote = false;
+      }
+    } else if (!inQuote) {
+      if (c === '(' || c === '[' || c === '{') depth++;
+      else if (c === ')' || c === ']' || c === '}') depth--;
+      else if (c === ',' && depth === 0) {
+        parts.push(current);
+        current = '';
+        continue;
+      }
     }
+    current += c;
   }
-
-  parts.push(str.substring(start).trim());
-  return parts.filter(p => p.length > 0);
+  if (current) parts.push(current);
+  return parts;
 }

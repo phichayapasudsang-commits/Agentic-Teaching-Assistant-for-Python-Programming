@@ -1,134 +1,222 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { useState, useEffect } from 'react';
-import { ScreenType, UserProfile } from './types';
-import { INITIAL_USER } from './data/curriculum';
-import { Header } from './components/Header';
-import { Footer } from './components/Footer';
-import { HomeScreen } from './components/HomeScreen';
-import { CatalogScreen } from './components/CatalogScreen';
-import { WorkspaceScreen } from './components/WorkspaceScreen';
-import { ProfileScreen } from './components/ProfileScreen';
-import { PretestScreen } from './components/PretestScreen';
-import { AuthScreen } from './components/AuthScreen';
-import { ScreenSwitcher } from './components/ScreenSwitcher';
-import { AIGeneratorModal } from './components/AIGeneratorModal';
+import { AppView, UserProfile, Badge } from './types/index.ts';
+import { api } from './services/api.ts';
+import { NotionSidebar } from './components/NotionSidebar.tsx';
+import { Header } from './components/Header.tsx';
+import { Footer } from './components/Footer.tsx';
+import { HomeView } from './components/HomeView.tsx';
+import { TopicsView } from './components/TopicsView.tsx';
+import { LearningView } from './components/LearningView.tsx';
+import { AccountView } from './components/AccountView.tsx';
+import { LoginView } from './components/LoginView.tsx';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<ScreenType>('home');
-  const [user, setUser] = useState<UserProfile>(INITIAL_USER);
-  const [isDarkTheme, setIsDarkTheme] = useState(false);
-  const [activeTopicId, setActiveTopicId] = useState<string>('loops');
-  const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
+  const [currentView, setCurrentView] = useState<AppView>(() =>
+    api.auth.hasStoredSession() ? 'home' : 'login',
+  );
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [badges, setBadges] = useState<Badge[]>([]);
+  const [initializationError, setInitializationError] = useState('');
+  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
+  // Sync hash routing e.g. #home, #topics, #learning, #account, #login
   useEffect(() => {
-    if (isDarkTheme) {
+    const parseHash = () => {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (hash === 'pretest') {
+        setCurrentView('learning');
+        window.location.hash = 'learning';
+        return;
+      }
+      const validViews: AppView[] = ['home', 'topics', 'learning', 'account', 'login'];
+      if (validViews.includes(hash as AppView)) {
+        setCurrentView(hash as AppView);
+      }
+    };
+
+    parseHash();
+    window.addEventListener('hashchange', parseHash);
+    return () => window.removeEventListener('hashchange', parseHash);
+  }, []);
+
+  // Initialize data and theme
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const u = await api.auth.getCurrentUser();
+        if (!u) {
+          setCurrentView('login');
+          return;
+        }
+        setUser(u);
+        setBadges(await api.badges.list());
+
+        const isDark = u.themePreference === 'dark';
+        setDarkMode(isDark);
+        document.documentElement.classList.toggle('dark', isDark);
+      } catch (error) {
+        setInitializationError(error instanceof Error ? error.message : 'Unable to load your account');
+      }
+    };
+    init();
+  }, []);
+
+  const [targetTopicId, setTargetTopicId] = useState<string>('topic-3');
+
+  const navigateTo = (view: AppView, targetTopic?: string) => {
+    setCurrentView(view);
+    if (targetTopic) {
+      setTargetTopicId(targetTopic);
+      if (targetTopic.startsWith('session-')) api.sessions.setActiveSessionId(targetTopic);
+    }
+    try {
+      if (window.location.hash !== `#${view}`) {
+        window.location.hash = view;
+      }
+    } catch (_) {}
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (_) {}
+  };
+
+  const handleToggleTheme = () => {
+    const newDark = !darkMode;
+    setDarkMode(newDark);
+    if (newDark) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [isDarkTheme]);
-
-  const handleToggleTheme = () => {
-    setIsDarkTheme(prev => !prev);
+    if (user) {
+      api.auth.updateProfile({ themePreference: newDark ? 'dark' : 'light' });
+    }
   };
 
-  const handleUpdateUser = (updated: Partial<UserProfile>) => {
-    setUser(prev => ({ ...prev, ...updated }));
+  const handleThemeSelect = (theme: 'auto' | 'light' | 'dark') => {
+    const isDark =
+      theme === 'dark' ||
+      (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setDarkMode(isDark);
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    if (user) {
+      const updated = { ...user, themePreference: theme };
+      setUser(updated);
+      api.auth.updateProfile({ themePreference: theme });
+    }
   };
 
-  const handleSelectTopic = (topicId: string) => {
-    setActiveTopicId(topicId);
+  const handleLoginSuccess = async (loggedInUser: UserProfile) => {
+    setUser(loggedInUser);
+    const isDark = loggedInUser.themePreference === 'dark'
+      || (loggedInUser.themePreference === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setDarkMode(isDark);
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      setBadges(await api.badges.list());
+    } catch {
+      setBadges([]);
+    }
+    setCurrentView('home');
+    window.location.hash = 'home';
   };
 
-  const handleLaunchAIChallenge = (title: string) => {
-    setActiveTopicId('ai-challenge');
-    setCurrentScreen('workspace');
-    console.log('Launched custom AI challenge:', title);
+  const handleLogout = async () => {
+    try {
+      await api.auth.logout();
+    } catch {
+    } finally {
+      setUser(null);
+      setBadges([]);
+      setCurrentView('login');
+      window.location.hash = 'login';
+    }
   };
+
+  if (!user) {
+    if (currentView === 'login') {
+      return <LoginView onLoginSuccess={handleLoginSuccess} onNavigate={navigateTo} />;
+    }
+    if (initializationError) {
+      return (
+        <div className="min-h-screen bg-[#09090b] text-neutral-100 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <p className="text-sm text-red-300">{initializationError}</p>
+          <button onClick={() => window.location.reload()} className="text-xs underline underline-offset-4">
+            Retry connection
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="min-h-screen bg-[#09090b] text-neutral-100 flex items-center justify-center">
+        <div className="flex items-center gap-2 text-neutral-400 font-mono text-xs">
+          <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+          <span>Checking your PyTutor session...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className={`h-screen max-h-screen overflow-hidden flex flex-col antialiased transition-colors duration-200 ${
-        isDarkTheme ? 'bg-[#121316] text-[#F3F4F6]' : 'bg-[#F8F9FA] text-[#111827]'
-      }`}
+      className="bg-[#FBFBFA] dark:bg-[#191919] text-[#37352F] dark:text-[#E6E6E6] font-sans antialiased selection:bg-[#37352F]/15 selection:text-[#37352F] dark:selection:bg-white/20 dark:selection:text-white flex flex-row h-screen overflow-hidden transition-colors duration-150"
     >
-      {/* Top Navigation */}
-      <Header
-        currentScreen={currentScreen}
-        onNavigate={setCurrentScreen}
+      <NotionSidebar
+        currentView={currentView}
+        onNavigate={navigateTo}
         user={user}
-        isDarkTheme={isDarkTheme}
+        onLogout={handleLogout}
+        isOpen={isSidebarOpen}
+        onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+        darkMode={darkMode}
         onToggleTheme={handleToggleTheme}
+        activeTopicId={targetTopicId}
       />
 
-      {/* Screen Render */}
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col relative">
-        {currentScreen === 'home' && (
-          <HomeScreen
-            onNavigate={setCurrentScreen}
-            onSelectTopic={handleSelectTopic}
-          />
-        )}
+      <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+        <Header
+          currentView={currentView}
+          onNavigate={navigateTo}
+          user={user}
+          darkMode={darkMode}
+          onToggleTheme={handleToggleTheme}
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+        />
 
-        {currentScreen === 'catalog' && (
-          <CatalogScreen
-            onNavigate={setCurrentScreen}
-            onSelectTopic={handleSelectTopic}
-            onOpenAIGenerator={() => setIsAIGeneratorOpen(true)}
-          />
-        )}
-
-        {currentScreen === 'workspace' && (
-          <WorkspaceScreen
-            onNavigate={setCurrentScreen}
-            activeTopicId={activeTopicId}
-          />
-        )}
-
-        {currentScreen === 'profile' && (
-          <ProfileScreen
-            onNavigate={setCurrentScreen}
-            user={user}
-            onUpdateUser={handleUpdateUser}
-            isDarkTheme={isDarkTheme}
-            onToggleTheme={handleToggleTheme}
-          />
-        )}
-
-        {currentScreen === 'pretest' && (
-          <PretestScreen
-            onNavigate={setCurrentScreen}
-            onFinishPretest={score => {
-              if (score >= 8) {
-                handleUpdateUser({ trackProgress: 75 });
-              }
-            }}
-          />
-        )}
-
-        {currentScreen === 'login' && (
-          <AuthScreen
-            onNavigate={setCurrentScreen}
-            onLoginSuccess={email => {
-              handleUpdateUser({ email });
-            }}
-          />
-        )}
+        <main className="w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+          {currentView === 'home' && <HomeView onNavigate={navigateTo} />}
+          {currentView === 'topics' && <TopicsView onNavigate={navigateTo} />}
+          {currentView === 'learning' && (
+            <LearningView
+              onNavigate={navigateTo}
+              targetTopicId={targetTopicId}
+              editorFontSize={user.editorFontSize}
+            />
+          )}
+          {currentView === 'account' && (
+            <AccountView
+              user={user}
+              badges={badges}
+              onUpdateUser={setUser}
+              onNavigate={navigateTo}
+              onThemeSelect={handleThemeSelect}
+            />
+          )}
+          {currentView === 'login' && (
+            <LoginView onLoginSuccess={handleLoginSuccess} onNavigate={navigateTo} />
+          )}
+        </main>
       </div>
-
-
-
-      {/* Floating 6-Screen Quick Switcher for seamless previewing & review */}
-      <ScreenSwitcher
-        currentScreen={currentScreen}
-        onSelectScreen={setCurrentScreen}
-      />
-
-      {/* Custom AI Challenge Generator Modal */}
-      <AIGeneratorModal
-        isOpen={isAIGeneratorOpen}
-        onClose={() => setIsAIGeneratorOpen(false)}
-        onLaunchChallenge={handleLaunchAIChallenge}
-      />
     </div>
   );
 }

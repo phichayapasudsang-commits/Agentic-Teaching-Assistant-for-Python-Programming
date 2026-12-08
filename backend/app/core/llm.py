@@ -1,12 +1,12 @@
 import os
 from typing import Any
 from langchain_google_genai import ChatGoogleGenerativeAI
-from app.core.config import GOOGLE_API_KEY
+from app.core.config import GEMINI_MODEL, GOOGLE_API_KEY
 
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY or ""
 
 # ตั้งค่า LLM หลักของระบบ
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.2)
+llm = ChatGoogleGenerativeAI(model=GEMINI_MODEL, temperature=0.2)
 
 def extract_token_count(response: Any, prompt_estimate: str = "") -> int:
     """ดึงจำนวน Token ที่ใช้งานจริงจาก Gemini Response หรือคำนวณโดยประมาณ"""

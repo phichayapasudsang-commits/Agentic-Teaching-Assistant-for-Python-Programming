@@ -5,12 +5,13 @@ from google.cloud import firestore
 from app.db.firebase import get_firestore_db
 
 logger = logging.getLogger("uvicorn")
+SESSION_COLLECTION = "learning_sessions"
 
 def get_or_create_session(session_id: str, user_id: str, topic: str = "") -> Dict[str, Any]:
     """ดึงหรือสร้าง Session ใน Firestore: sessions/{session_id}"""
     try:
         db = get_firestore_db()
-        session_ref = db.collection("sessions").document(session_id)
+        session_ref = db.collection(SESSION_COLLECTION).document(session_id)
         doc = session_ref.get()
         
         if doc.exists:
@@ -44,8 +45,8 @@ def update_session(session_id: str, updates: Dict[str, Any]):
     """อัปเดตข้อมูล Session เช่น short_term_memory, dynamic_plan, current_step"""
     try:
         db = get_firestore_db()
-        session_ref = db.collection("sessions").document(session_id)
-        session_ref.set(updates, merge=True)
+        session_ref = db.collection(SESSION_COLLECTION).document(session_id)
+        session_ref.update(updates)
     except Exception as e:
         logger.warning(f"[Firestore] ไม่สามารถ update_session {session_id}: {e}")
 
@@ -56,7 +57,7 @@ def add_code_log(session_id: str, log_data: Dict[str, Any]) -> Optional[str]:
     """
     try:
         db = get_firestore_db()
-        logs_ref = db.collection("sessions").document(session_id).collection("code_logs")
+        logs_ref = db.collection(SESSION_COLLECTION).document(session_id).collection("code_logs")
         log_payload = {
             **log_data,
             "timestamp": firestore.SERVER_TIMESTAMP

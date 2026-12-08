@@ -76,6 +76,9 @@ class MockDocumentReference:
                 else:
                     target[key] = value
 
+    def delete(self):
+        self.store.pop(self.id, None)
+
     def collection(self, name: str):
         if name not in self.sub_collections:
             self.sub_collections[name] = MockCollectionReference(name, f"{self.parent_path}/{self.id}/{name}")

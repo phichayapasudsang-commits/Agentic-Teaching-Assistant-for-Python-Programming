@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router as api_router
 from app.api.auth import router as auth_router
+from app.api.sessions import router as sessions_router
+from app.api.catalog import router as catalog_router
 # เริ่มต้นการเชื่อมต่อ Firebase / Firestore
 import app.db.firebase
 
@@ -19,6 +21,8 @@ app.add_middleware(
 # นำเอา API Routes มาเชื่อมกับแอปหลัก
 app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
 app.include_router(api_router, prefix="/api")
+app.include_router(sessions_router, prefix="/api", tags=["sessions"])
+app.include_router(catalog_router, prefix="/api", tags=["catalog"])
 
 if __name__ == "__main__":
     import uvicorn

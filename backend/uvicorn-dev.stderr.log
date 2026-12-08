@@ -1,0 +1,601 @@
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\api_core\_python_version_support.py:254: FutureWarning: You are using a Python version (3.11.15) which Google will stop supporting in new releases of google.api_core once it reaches its end of life (2027-10-24). Please upgrade to the latest Python version, or at least Python 3.12, to continue receiving updates for google.api_core past that date.
+  warnings.warn(message, FutureWarning)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\api_core\_python_version_support.py:254: FutureWarning: You are using a Python version (3.11.15) which Google will stop supporting in new releases of google.cloud.firestore_v1 once it reaches its end of life (2027-10-24). Please upgrade to the latest Python version, or at least Python 3.12, to continue receiving updates for google.cloud.firestore_v1 past that date.
+  warnings.warn(message, FutureWarning)
+INFO:     Firebase Admin SDK initialized successfully using C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\serviceAccountKey.json
+INFO:     Started server process [38328]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4188, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6336, in generate_content
+    response = self._generate_content_with_continuation(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6129, in _generate_content_with_continuation
+    response = self._generate_content(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 4668, in _generate_content
+    response = self._api_client.request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1824, in request
+    response = self._request(http_request, http_options, stream=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1619, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1598, in _request_once
+    errors.APIError.raise_for_response(response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m45.684191635s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51585s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2788, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1819, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2871, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1845, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1308, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 360, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\app\api\routes.py", line 66, in chat_endpoint
+    result = app_graph.invoke(inputs, config=config)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\pregel\main.py", line 4001, in invoke
+    for chunk in self.stream(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\pregel\main.py", line 3058, in stream
+    for _ in runner.tick(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\pregel\_runner.py", line 208, in tick
+    run_with_retry(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\pregel\_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 447, in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\app\graph\nodes\planner.py", line 38, in planner_node
+    response = llm.invoke([HumanMessage(content=prompt)])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 3589, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4192, in _generate
+    _handle_client_error(e, request)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 326, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-2.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m45.684191635s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51585s'}]}}
+During task with name 'planner' and id '68b46789-671f-c000-28ba-97fa9b84d3c3'
+C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\cloud\firestore_v1\base_collection.py:317: UserWarning: Detected filter using positional arguments. Prefer using the 'filter' keyword argument instead.
+  return query.where(field_path, op_string, value)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4188, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6336, in generate_content
+    response = self._generate_content_with_continuation(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6129, in _generate_content_with_continuation
+    response = self._generate_content(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 4668, in _generate_content
+    response = self._api_client.request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1824, in request
+    response = self._request(http_request, http_options, stream=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1619, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1598, in _request_once
+    errors.APIError.raise_for_response(response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m45.04894412s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51585s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2788, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1819, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2871, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1845, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1308, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 362, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\app\api\catalog.py", line 62, in generate_pretest
+    Ground every question and the teaching summary in this Think Python context:
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 3589, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4192, in _generate
+    _handle_client_error(e, request)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 326, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-2.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m45.04894412s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51585s'}]}}
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4188, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6336, in generate_content
+    response = self._generate_content_with_continuation(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6129, in _generate_content_with_continuation
+    response = self._generate_content(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 4668, in _generate_content
+    response = self._api_client.request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1824, in request
+    response = self._request(http_request, http_options, stream=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1619, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1598, in _request_once
+    errors.APIError.raise_for_response(response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m8.93185635s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51548s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2788, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1819, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2871, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1845, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1308, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 362, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\app\api\catalog.py", line 62, in generate_pretest
+    Ground every question and the teaching summary in this Think Python context:
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 3589, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4192, in _generate
+    _handle_client_error(e, request)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 326, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-2.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m8.93185635s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51548s'}]}}
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4188, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6336, in generate_content
+    response = self._generate_content_with_continuation(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 6129, in _generate_content_with_continuation
+    response = self._generate_content(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\models.py", line 4668, in _generate_content
+    response = self._api_client.request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1824, in request
+    response = self._request(http_request, http_options, stream=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1619, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 371, in iter
+    result = action(retry_state)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\tenacity\__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\_api_client.py", line 1598, in _request_once
+    errors.APIError.raise_for_response(response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 173, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\google\genai\errors.py", line 202, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m8.578514772s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-2.5-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51548s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2788, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1819, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2871, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1845, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1308, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\routing.py", line 362, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\app\api\catalog.py", line 62, in generate_pretest
+    Ground every question and the teaching summary in this Think Python context:
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 3589, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 4192, in _generate
+    _handle_client_error(e, request)
+  File "C:\Users\picha\OneDrive\Agentic-Teaching-Assistant-for-Python-Programming\backend\.venv\Lib\site-packages\langchain_google_genai\chat_models.py", line 326, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-2.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 14h19m8.578514772s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-2.5-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '51548s'}]}}
