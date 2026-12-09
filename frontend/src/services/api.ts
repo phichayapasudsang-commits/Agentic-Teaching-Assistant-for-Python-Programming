@@ -51,8 +51,15 @@ export type PretestResult = {
   score: number; total: number; percentage: number; strengths: string[]; knowledge_gaps: string[];
   counts?: Record<'correct' | 'incorrect' | 'unsure' | 'unanswered', number>;
   uncertain_concepts?: string[];
+  recommended_start?: string[];
+  by_bloom_level?: Record<string, Record<'correct' | 'incorrect' | 'unsure' | 'unanswered', number>>;
   theory_summary?: string;
   details: { question_id: string; selected_option: string | null; correct_option: string; is_correct: boolean; explanation: string }[];
+};
+export type LearningWorkflow = {
+  status: 'TOPIC_PROPOSED' | 'PRETEST_AVAILABLE' | 'PRETEST_IN_PROGRESS' | 'RESULTS_ANALYZED' | 'LEARNING_ACTIVE';
+  confirmed_topic_id: string | null;
+  result: PretestResult | null;
 };
 type ApiErrorBody = { detail?: string };
 
@@ -311,6 +318,12 @@ export const api = {
   },
 
   sessions: {
+    async workflow(sessionId: string): Promise<LearningWorkflow> {
+      return request(`/sessions/${encodeURIComponent(sessionId)}/learning-workflow`);
+    },
+    async confirmTopic(sessionId: string): Promise<LearningWorkflow> {
+      return request(`/sessions/${encodeURIComponent(sessionId)}/confirm-topic`, { method: 'POST' });
+    },
     async generateLesson(workspaceId: string): Promise<WorkspaceResource> {
       return request(`/workspaces/${encodeURIComponent(workspaceId)}/generate-lesson`, { method: 'POST' }, AI_REQUEST_TIMEOUT_MS);
     },

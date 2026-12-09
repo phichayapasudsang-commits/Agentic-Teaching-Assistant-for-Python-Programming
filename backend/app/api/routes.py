@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from langchain_core.messages import AIMessage, HumanMessage
 
 from app.api.auth import get_authenticated_user, _db
-from app.api.catalog import _workspace_pretest_ref
+from app.api.catalog import _learning_workflow
 from app.api.sessions import _owned_session
 from app.models.schemas import ChatRequest, CodeRequest, ChatResponse, CodeResponse, SessionMessage
 from app.graph.workflow import app_graph
@@ -38,12 +38,24 @@ async def chat_endpoint(
     
     # 1. ตรวจสอบโควต้า Token (Lazy Reset 70,000 tokens/วัน)
     user_data = check_and_reset_quota(user_id)
-    assessment = _workspace_pretest_ref(session_data).get().to_dict() or {}
-    long_term_memory = {"pre_assessment": assessment.get("result", {})}
+    workflow = _learning_workflow(session_data)
+    assessment_result = workflow["result"]
+    long_term_memory = {"pre_assessment": assessment_result or {}}
     workspace = _db().collection("learning_topic_workspaces").document(session_data["workspaceId"])
+    workspace_state = workspace.get().to_dict() or {}
     lesson = workspace.collection("lessons").document("curriculum").get().to_dict() or {}
     teaching_sections = [section for section in lesson.get("sections", []) if section["supported"]]
-    teaching_step = min(max(0, session_data.get("teaching_step", 0)), len(teaching_sections))
+    priorities = [concept.casefold() for concept in (assessment_result or {}).get("recommended_start", []) if concept.strip()]
+    if not workspace_state.get("teaching_order") and not session_data.get("teaching_step"):
+        teaching_sections.sort(key=lambda section: not any(
+            concept in f"{section.get('title', '')} {section.get('concept', '')}".casefold()
+            for concept in priorities
+        ))
+    teaching_order = workspace_state.get("teaching_order")
+    if teaching_order:
+        order_by_concept = {concept: index for index, concept in enumerate(teaching_order)}
+        teaching_sections.sort(key=lambda section: order_by_concept.get(section.get("concept"), len(teaching_order)))
+    teaching_step = min(max(0, workspace_state.get("teaching_step", session_data.get("teaching_step", 0))), len(teaching_sections))
     usage_quota = user_data.get("usage_quota", {})
 
     # 2. เตรียม Session ใน Firestore
@@ -63,7 +75,7 @@ async def chat_endpoint(
         "session_id": req.session_id,
         "latest_action": "chat",
         "chat_history": [*history, user_message],
-        "is_first_topic": req.is_first_topic and not session_data.get("messages") and not teaching_sections,
+        "is_first_topic": False,
         "teaching_section": teaching_sections[teaching_step] if teaching_step < len(teaching_sections) else None,
         "teaching_complete": bool(teaching_sections) and teaching_step == len(teaching_sections),
         "topic_title": session_data["moduleLabel"],
@@ -72,7 +84,19 @@ async def chat_endpoint(
     if req.is_first_topic:
         inputs["user_goal"] = req.message
         
-    result = app_graph.invoke(inputs, config=config)
+    if assessment_result:
+        result = app_graph.invoke(inputs, config=config)
+    else:
+        learner_message = req.message.strip().casefold()
+        if workflow["confirmed_topic_id"]:
+            reply = "ทำแบบทดสอบก่อนเรียนให้เสร็จก่อนนะคะ ผลจะช่วยให้เลือกตัวอย่างและจุดเริ่มต้นที่เหมาะกับคุณค่ะ"
+        elif learner_message in {"hello", "hi", "hey", "สวัสดี", "สวัสดีค่ะ", "สวัสดีครับ"}:
+            reply = "สวัสดีค่ะ วันนี้อยากเรียน Python เรื่องไหน หรืออยากให้ช่วยแนะนำหัวข้อเริ่มต้นไหมคะ?"
+        elif any(term in learner_message for term in ("ไม่รู้", "ไม่แน่ใจ", "don't know", "not sure", "แนะนำ")):
+            reply = "ถ้าเพิ่งเริ่ม ลองตัวแปรและชนิดข้อมูลค่ะ ถ้าเคยเขียนโปรแกรมมาบ้าง ลองเงื่อนไขหรือการวนลูป คุณเคยเขียน Python มาก่อนไหมคะ?"
+        else:
+            reply = f"หัวข้อที่เปิดอยู่คือ {session_data['moduleLabel']} ค่ะ อยากเรียนหัวข้อนี้ไหมคะ? กด «ยืนยันหัวข้อ» เพื่อเลือก หรือ «เปลี่ยนหัวข้อ» เพื่อดูตัวเลือกอื่นค่ะ"
+        result = {"chat_history": [AIMessage(content=reply)]}
     
     reply_content = result["chat_history"][-1].content
     dynamic_plan = result.get("dynamic_plan", [])
@@ -80,6 +104,13 @@ async def chat_endpoint(
     current_step = result.get("current_step", 0)
     if result.get("advance_teaching") and teaching_step < len(teaching_sections):
         teaching_step += 1
+    if assessment_result:
+        workspace.set({
+            "user_id": user_id, "courseId": session_data["courseId"], "topicId": session_data["topicId"],
+            "teaching_step": teaching_step,
+            "teaching_order": [section.get("concept") for section in teaching_sections],
+            "learning_started_at": workspace_state.get("learning_started_at") or datetime.now(timezone.utc).isoformat(),
+        }, merge=True)
     timestamp = datetime.now().astimezone().strftime("%H:%M")
     user_message_payload = SessionMessage(
         id=f"msg-{uuid4().hex}", sender="user", senderName="You", text=req.message, timestamp=timestamp
@@ -95,6 +126,8 @@ async def chat_endpoint(
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "status": "in_progress",
         "teaching_step": teaching_step,
+        **({"learning_started_at": session_data.get("learning_started_at") or datetime.now(timezone.utc).isoformat()}
+           if assessment_result else {}),
         "codeSnippet": starting_code or session_data.get("codeSnippet", ""),
     }, merge=True)
 
@@ -139,6 +172,10 @@ async def run_code_endpoint(
 
     execution = req.execution_result
     terminal_output = execution.stderr or execution.stdout
+    workflow = _learning_workflow(session_data)
+    if not workflow["result"]:
+        return CodeResponse(terminal_output=terminal_output, ai_feedback="")
+    long_term_memory["pre_assessment"] = workflow["result"]
     analysis = analysis_node({
         "user_code": req.code,
         "execution_results": terminal_output,

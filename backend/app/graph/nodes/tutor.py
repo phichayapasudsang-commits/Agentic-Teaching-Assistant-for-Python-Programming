@@ -12,6 +12,7 @@ def tutor_node(state: TutorState):
     assessment = long_term.get("pre_assessment", {})
     gaps = assessment.get("knowledge_gaps", [])
     uncertainty = assessment.get("uncertain_concepts", [])
+    recommended = assessment.get("recommended_start", [])
     
     current_topic = plan[step] if step < len(plan) else "การทบทวนและฝึกฝน"
     section = state.get("teaching_section") or {}
@@ -40,6 +41,7 @@ def tutor_node(state: TutorState):
     อย่าใช้ [ADVANCE] สำหรับคำถามแทรก และอย่าใส่เลขหน้าหรือ metadata ของตำรา
     - แนวคิดที่ตอบผิดในแบบประเมิน: {gaps}
     - แนวคิดที่ผู้เรียนระบุว่ายังไม่แน่ใจ: {uncertainty}
+    - แนวคิดที่แนะนำให้ทบทวนก่อน: {recommended}
     ใช้คำถามวินิจฉัยเพื่อสำรวจความเข้าใจในข้อที่ตอบผิด และใช้ตัวอย่างนำทางในข้อที่ผู้เรียนไม่แน่ใจ
     อย่าสรุประดับความสามารถจากคำตอบเดียว ข้อเว้นว่าง หรือความไม่แน่ใจ
     - ปัญหา/บั๊กที่เคยทำผิดบ่อยในอดีต: {', '.join(recurring_bugs) if recurring_bugs else 'ยังไม่มีบันทึก'}

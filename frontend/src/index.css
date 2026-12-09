@@ -66,3 +66,7 @@ pre, code, .font-mono {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #3F3F3F;
 }
+@keyframes pretest-invite-enter {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}

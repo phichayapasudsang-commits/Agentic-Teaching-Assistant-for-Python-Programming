@@ -45,6 +45,13 @@ class MockDocumentReference:
         data = self.store.get(self.id)
         return MockDocSnapshot(self.id, data, exists=(data is not None))
 
+    def create(self, data: dict):
+        from google.api_core.exceptions import AlreadyExists
+
+        if self.id in self.store:
+            raise AlreadyExists("Document already exists")
+        self.set(data)
+
     def set(self, data: dict, merge: bool = False):
         clean_data = self._clean_data(data)
         if merge and self.id in self.store and isinstance(self.store[self.id], dict):

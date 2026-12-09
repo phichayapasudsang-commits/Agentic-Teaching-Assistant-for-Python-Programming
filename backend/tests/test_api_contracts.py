@@ -113,10 +113,43 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(archived.status_code, 204)
         self.assertNotIn(session_id, [item["id"] for item in self.client.get("/api/sessions", headers=headers).json()])
 
-    def test_generated_lesson_is_reused_and_sources_stay_private(self):
+    def seed_completed_pretest(self, session, account):
+        self.db.collection("pre_assessments").document(session["workspaceId"]).set({
+            "user_id": account["profile"]["id"], "completed": True,
+            "result": {"score": 8, "total": 10},
+        })
+
+    def test_learning_workflow_requires_explicit_confirmation(self):
         headers = self.headers(self.register()["access_token"])
+        stranger = self.headers(self.register("workflow-stranger@example.test")["access_token"])
+        session = self.client.post("/api/sessions", headers=headers, json={"topicId": "loops", "title": "Loops"}).json()
+        root = f"/api/sessions/{session['id']}"
+        request = {"session_id": session["id"], "topic": "Loops"}
+        state = self.client.get(f"{root}/learning-workflow", headers=headers).json()
+        self.assertEqual(state["status"], "TOPIC_PROPOSED")
+        with patch.object(learning_api.app_graph, "invoke") as graph:
+            response = self.client.post("/api/chat", headers=headers, json={**request, "message": "Hello", "is_first_topic": True})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("?", response.json()["reply"])
+            graph.assert_not_called()
+        self.assertEqual(self.client.post("/api/assessments/pretest", headers=headers, json=request).status_code, 409)
+        self.assertEqual(self.client.post(f"{root}/confirm-topic", headers=stranger).status_code, 404)
+        confirmed = self.client.post(f"{root}/confirm-topic", headers=headers).json()
+        self.assertEqual(confirmed["status"], "PRETEST_AVAILABLE")
+        self.assertEqual(confirmed["confirmed_topic_id"], "loops")
+        self.assertEqual(self.client.post(f"{root}/confirm-topic", headers=headers).json(), confirmed)
+        self.assertEqual(self.client.post(f"/api/workspaces/{session['workspaceId']}/generate-lesson", headers=headers).status_code, 409)
+        second = self.client.post(f"/api/workspaces/{session['workspaceId']}/chats", headers=headers).json()
+        self.assertEqual(self.client.get(f"/api/sessions/{second['id']}/learning-workflow", headers=headers).json(), confirmed)
+        other = self.client.post("/api/sessions", headers=headers, json={"topicId": "functions", "title": "Functions"}).json()
+        self.assertEqual(self.client.get(f"/api/sessions/{other['id']}/learning-workflow", headers=headers).json()["status"], "TOPIC_PROPOSED")
+
+    def test_generated_lesson_is_reused_and_sources_stay_private(self):
+        account = self.register()
+        headers = self.headers(account["access_token"])
         session = self.client.post("/api/sessions", headers=headers, json={"topicId": "loops", "title": "Loops"}).json()
         root = f"/api/workspaces/{session['workspaceId']}"
+        self.seed_completed_pretest(session, account)
         lesson = {"title": "Loops", "content": "Loop lesson", "sections": [],
                   "sources": [{"chunk_id": "one", "metadata": {"page": 99}}]}
         with patch("app.api.sessions.generate_lesson", return_value=lesson) as generate:
@@ -160,6 +193,7 @@ class ApiContractTests(unittest.TestCase):
             "current_step": 0,
             "tokens_used": 0,
         }
+        self.seed_completed_pretest(session, account)
         with patch.object(learning_api.app_graph, "invoke", return_value=graph_result):
             response = self.client.post("/api/chat", headers=headers, json={
                 "session_id": session["id"],
@@ -181,6 +215,7 @@ class ApiContractTests(unittest.TestCase):
         account = self.register()
         headers = self.headers(account["access_token"])
         session = self.client.post("/api/sessions", headers=headers, json={"topicId": "topic-3", "title": "Loops"}).json()
+        self.seed_completed_pretest(session, account)
         analysis = {"chat_history": [AIMessage(content="ผลลัพธ์ถูกต้องครับ")], "tokens_used": 0}
         with patch.object(learning_api, "analysis_node", return_value=analysis) as analyzer:
             response = self.client.post("/api/run-code", headers=headers, json={
@@ -276,6 +311,7 @@ class ApiContractTests(unittest.TestCase):
             "topicId": "topic-3", "title": "Loops", "categoryLabel": "Python Core",
         }).json()
 
+        self.client.post(f"/api/sessions/{session['id']}/confirm-topic", headers=headers)
         questions = [{
             "id": f"q{i}", "prompt": f"Question {i}",
             "options": [{"key": key, "text": key} for key in "ABCD"],
@@ -319,6 +355,7 @@ class ApiContractTests(unittest.TestCase):
         })
         self.assertEqual(final.status_code, 200, final.text)
         self.assertEqual(final.json()["score"], 3)
+        self.assertEqual(self.client.get(f"/api/sessions/{session['id']}/learning-workflow", headers=headers).json()["status"], "RESULTS_ANALYZED")
         self.assertEqual(final.json()["counts"], {"correct": 3, "incorrect": 1, "unsure": 1, "unanswered": 5})
         self.assertEqual(final.json()["by_bloom_level"]["1"]["correct"], 2)
         self.assertEqual(final.json()["by_bloom_level"]["6"]["unsure"], 1)
@@ -342,6 +379,7 @@ class ApiContractTests(unittest.TestCase):
         session = self.client.post("/api/sessions", headers=headers, json={
             "topicId": "topic-3", "title": "Loops", "categoryLabel": "Python Core",
         }).json()
+        self.client.post(f"/api/sessions/{session['id']}/confirm-topic", headers=headers)
         class FailingLlm:
             @staticmethod
             def invoke(_messages):

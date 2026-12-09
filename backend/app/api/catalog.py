@@ -3,6 +3,8 @@ from uuid import uuid4
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
+from google.api_core.exceptions import AlreadyExists, FailedPrecondition
+from google.cloud.firestore_v1 import LastUpdateOption
 from langchain_core.messages import HumanMessage
 
 from app.api.auth import _db, get_authenticated_user
@@ -50,6 +52,69 @@ def _workspace_pretest_ref(session: dict[str, Any]):
 BLOOM_LEVELS = (1, 1, 2, 2, 3, 3, 4, 4, 5, 6)
 
 
+def _learning_workflow(session: dict[str, Any]) -> dict[str, Any]:
+    workspace = _db().collection("learning_topic_workspaces").document(session["workspaceId"])
+    confirmation = workspace.get().to_dict() or {}
+    assessment = _workspace_pretest_ref(session).get().to_dict() or {}
+    if assessment.get("user_id") != session["user_id"]:
+        assessment = {}
+    confirmed_at = confirmation.get("topic_confirmed_at")
+    # A historical completed assessment qualifies the workspace for continued learning.
+    result = assessment.get("result") if assessment.get("completed") else None
+    if result:
+        status = "LEARNING_ACTIVE" if confirmation.get("learning_started_at") or session.get("learning_started_at") else "RESULTS_ANALYZED"
+    elif not confirmed_at:
+        status = "TOPIC_PROPOSED"
+    else:
+        status = "PRETEST_IN_PROGRESS" if assessment.get("questions") else "PRETEST_AVAILABLE"
+    return {
+        "status": status,
+        "selected_course_id": session["courseId"],
+        "proposed_topic_id": session["topicId"],
+        "confirmed_topic_id": session["topicId"] if confirmed_at or result else None,
+        "topic_confirmed_at": confirmed_at,
+        "result": result,
+    }
+
+
+@router.get("/sessions/{session_id}/learning-workflow")
+def get_learning_workflow(session_id: str, auth=Depends(get_authenticated_user)):
+    return _learning_workflow(_owned_session(auth[0], session_id)[1])
+
+
+@router.post("/sessions/{session_id}/confirm-topic")
+def confirm_topic(session_id: str, auth=Depends(get_authenticated_user)):
+    _, session = _owned_session(auth[0], session_id)
+    workspace = _db().collection("learning_topic_workspaces").document(session["workspaceId"])
+    if not _learning_workflow(session)["confirmed_topic_id"]:
+        workspace.set({
+            "user_id": auth[0], "courseId": session["courseId"], "topicId": session["topicId"],
+            "topic_confirmed_at": datetime.now(timezone.utc).isoformat(),
+        }, merge=True)
+    return _learning_workflow(session)
+
+
+def _require_confirmation(session: dict[str, Any]) -> None:
+    if not _learning_workflow(session)["confirmed_topic_id"]:
+        raise HTTPException(409, "Confirm the topic before starting the pre-test")
+
+
+def _require_completed_pretest(session: dict[str, Any]) -> None:
+    if not _learning_workflow(session)["result"]:
+        raise HTTPException(409, "Complete the topic pre-test before starting the lesson")
+
+
+def _update_assessment(ref, snapshot, changes):
+    update_time = getattr(snapshot, "update_time", None)
+    if update_time is None:
+        ref.update(changes)
+        return
+    try:
+        ref.update(changes, option=LastUpdateOption(update_time))
+    except FailedPrecondition as error:
+        raise HTTPException(409, "Assessment changed in another session. Reopen the pre-test.") from error
+
+
 def _public_pretest(record: dict[str, Any]) -> dict[str, Any]:
     public = {
         "id": record["id"],
@@ -80,6 +145,7 @@ def generate_pretest(
 ):
     uid = auth[0]
     _, session = _owned_session(uid, req.session_id)
+    _require_confirmation(session)
     topic = session["moduleLabel"]
     ref = _workspace_pretest_ref(session)
     question_count = len(BLOOM_LEVELS)
@@ -141,7 +207,16 @@ Do not generate an E option, All of the above, or None of the above.
         "theory_summary": theory_summary, "answers": {},
         "created_at": datetime.now(timezone.utc).isoformat(), "completed": False,
     }
-    ref.set(record)
+    if existing.exists:
+        latest = ref.get().to_dict() or {}
+        if latest.get("completed") or latest.get("answers") or latest.get("id") != existing_record.get("id"):
+            return _public_pretest(latest)
+        _update_assessment(ref, existing, record)
+    else:
+        try:
+            ref.create(record)
+        except AlreadyExists:
+            return _public_pretest(ref.get().to_dict())
     tokens_used = extract_token_count(response, prompt)
     if tokens_used:
         increment_tokens(uid, tokens_used)
@@ -177,6 +252,7 @@ def _grade_pretest(record: dict[str, Any], answers: dict[str, str]) -> dict[str,
     return {"score": correct, "total": len(details), "percentage": round(correct * 100 / len(details)),
             "strengths": list(dict.fromkeys(strengths)), "knowledge_gaps": list(dict.fromkeys(gaps)),
             "uncertain_concepts": list(dict.fromkeys(uncertainty)),
+            "recommended_start": list(dict.fromkeys([*gaps, *uncertainty]))[:3],
             "counts": counts, "by_bloom_level": by_level, "by_learning_objective": by_objective,
             "details": details, "theory_summary": record.get("theory_summary", ""),
             "completed_at": datetime.now(timezone.utc).isoformat()}
@@ -190,6 +266,7 @@ def answer_pretest_question(
 ):
     uid = auth[0]
     session_ref, session = _owned_session(uid, session_id)
+    _require_confirmation(session)
     ref = _workspace_pretest_ref(session)
     snapshot = ref.get()
     record = snapshot.to_dict() if snapshot.exists else None
@@ -211,15 +288,16 @@ def answer_pretest_question(
     response = {"question_id": req.question_id, "is_correct": is_correct,
                 "correct_option": question["correct_option"], "explanation": question["explanation"],
                 "completed": len(answers) == len(record["questions"])}
-    ref.update({"answers": answers})
     if response["completed"]:
         result = _grade_pretest(record, answers)
-        ref.update({"completed": True, "result": result})
+        _update_assessment(ref, snapshot, {"answers": answers, "completed": True, "result": result})
         session_ref.update({"pre_assessment": result, "theory_summary": record["theory_summary"]})
         _db().collection("users").document(uid).update({"long_term_memory.pre_assessment": {
             "topic": record["topic"], "strengths": result["strengths"], "knowledge_gaps": result["knowledge_gaps"]
         }})
         response.update({"result": result, "theory_summary": record["theory_summary"]})
+    else:
+        _update_assessment(ref, snapshot, {"answers": answers})
     return response
 
 
@@ -231,6 +309,7 @@ def submit_pretest(
 ):
     uid = auth[0]
     session_ref, session = _owned_session(uid, session_id)
+    _require_confirmation(session)
     ref = _workspace_pretest_ref(session)
     snapshot = ref.get()
     record = snapshot.to_dict() if snapshot.exists else None
@@ -243,7 +322,7 @@ def submit_pretest(
         raise HTTPException(status_code=422, detail="Unknown pre-test question")
     answers = {key: "unsure" if value == "E" else value for key, value in req.answers.items()}
     result = _grade_pretest(record, answers)
-    ref.update({"completed": True, "result": result, "answers": answers})
+    _update_assessment(ref, snapshot, {"completed": True, "result": result, "answers": answers})
     session_ref.update({"pre_assessment": result, "theory_summary": record["theory_summary"]})
     _db().collection("users").document(uid).update({"long_term_memory.pre_assessment": {
         "topic": record["topic"], "strengths": result["strengths"], "knowledge_gaps": result["knowledge_gaps"]

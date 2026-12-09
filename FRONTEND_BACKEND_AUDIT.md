@@ -31,6 +31,12 @@
 
 ## Security and Data Handling
 
+### Mandatory pre-test workflow
+
+Topic selection proposes a topic. The authenticated confirmation endpoint records the workspace confirmation timestamp before the assessment endpoints permit generation or grading. The workflow endpoint derives its state from the confirmation, workspace assessment, and teaching progress. Existing completed results qualify their topic for continued learning. The lesson generator and structured tutor check the result server-side. Code execution can still return browser output while AI analysis is locked.
+
+Assessment drafts survive a refresh within the same browser tab. Submitted results and teaching progress are workspace scoped. New assessment creation uses a Firestore create precondition. Updates use the document update timestamp in Cloud Firestore. To verify locally, open an unassessed topic, send a greeting, confirm the topic, complete the Pre-Test, then choose **เริ่มหรือเรียนต่อกับ AI**. Open a second chat in the same topic and a chat in another topic to compare their workflow states.
+
 ### Liang textbook retrieval and tutoring
 
 The existing Chroma collection `langchain` contains 1,583 chunks and 384-dimensional embeddings. SQLite metadata identifies the source as *Introduction to Programming Using Python* by Y. Daniel Liang and includes page and page label fields. The repository did not contain a discoverable ingestion script, so the original chunking parameters and edition were not verified. The previous retrieval formatter injected page labels into generation prompts and mislabeled the source as Think Python.

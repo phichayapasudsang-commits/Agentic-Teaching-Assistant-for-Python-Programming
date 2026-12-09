@@ -332,7 +332,7 @@ export const TopicsView: React.FC<TopicsViewProps> = ({ onNavigate }) => {
 
                     {topic.status === 'ready' && (
                       <button
-                        onClick={() => onNavigate('learning', `pretest:${topic.id}`)}
+                        onClick={() => onNavigate('learning', topic.id)}
                         className="w-full py-2 px-4 rounded-xl bg-[#F7F6F3] dark:bg-[#282828] hover:bg-[#EFEFED] dark:hover:bg-[#333] border border-[#E9E9E7] dark:border-[#2E2E2E] text-[#37352F] dark:text-[#E6E6E6] text-xs font-semibold font-sans transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                       >
                         <span>เริ่มฝึกเขียนโค้ด</span>

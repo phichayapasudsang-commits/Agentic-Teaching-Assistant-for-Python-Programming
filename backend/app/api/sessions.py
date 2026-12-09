@@ -119,14 +119,17 @@ def generate_workspace_lesson(
     workspace_id: str,
     auth: tuple[str, dict[str, Any], str] = Depends(get_authenticated_user),
 ):
+    from app.api.catalog import _require_completed_pretest
+
+    chats = list_workspace_chats(workspace_id, auth)
+    if not chats:
+        raise HTTPException(404, "Learning workspace has no active topic chat")
+    _require_completed_pretest(chats[0])
     lessons = _workspace_resources(auth[0], workspace_id, "lessons")
     ref = lessons.document("curriculum")
     stored = ref.get().to_dict()
     if stored:
         return stored
-    chats = list_workspace_chats(workspace_id, auth)
-    if not chats:
-        raise HTTPException(404, "Learning workspace has no active topic chat")
     lesson = generate_lesson(chats[0]["moduleLabel"])
     now = datetime.now(timezone.utc).isoformat()
     record = {**lesson, "id": "curriculum", "workspaceId": workspace_id,

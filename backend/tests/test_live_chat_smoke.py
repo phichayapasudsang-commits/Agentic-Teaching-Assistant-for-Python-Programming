@@ -40,6 +40,18 @@ class LiveChatSmokeTest(unittest.TestCase):
         })
         self.assertEqual(created.status_code, 201, created.text)
         session_id = created.json()["id"]
+        confirmed = self.client.post(f"/api/sessions/{session_id}/confirm-topic", headers=headers)
+        self.assertEqual(confirmed.status_code, 200, confirmed.text)
+        pretest = self.client.post("/api/assessments/pretest", headers=headers, json={
+            "session_id": session_id, "topic": "Python loops",
+        })
+        self.assertEqual(pretest.status_code, 200, pretest.text)
+        self.assertEqual(len(pretest.json()["questions"]), 10)
+        self.assertNotIn("correct_option", pretest.text)
+        submitted = self.client.post(f"/api/assessments/pretest/{session_id}/submit", headers=headers, json={
+            "answers": {item["id"]: "E" for item in pretest.json()["questions"]},
+        })
+        self.assertEqual(submitted.status_code, 200, submitted.text)
 
         response = self.client.post("/api/chat", headers=headers, json={
             "session_id": session_id,
@@ -56,12 +68,6 @@ class LiveChatSmokeTest(unittest.TestCase):
         self.assertEqual(stored["messages"], payload["messages"])
         self.assertTrue(stored["short_term_memory"]["recent_chats"])
 
-        pretest = self.client.post("/api/assessments/pretest", headers=headers, json={
-            "session_id": session_id, "topic": "Python loops",
-        })
-        self.assertEqual(pretest.status_code, 200, pretest.text)
-        self.assertEqual(len(pretest.json()["questions"]), 10)
-        self.assertNotIn("correct_option", pretest.text)
 
 
 if __name__ == "__main__":

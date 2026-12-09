@@ -7,7 +7,7 @@ import {
   LearnedTopicSummary,
 } from '../types/index.ts';
 import { api } from '../services/api.ts';
-import { Pretest, PretestResult } from '../services/api.ts';
+import { LearningWorkflow, Pretest, PretestResult } from '../services/api.ts';
 import { formatMarkdown } from '../utils/formatMarkdown.tsx';
 import { CodeHighlight } from '../utils/codeHighlighter.tsx';
 import { UnifiedCodeEditor } from './UnifiedCodeEditor.tsx';
@@ -23,7 +23,7 @@ interface LearningViewProps {
 }
 
 export const LearningView: React.FC<LearningViewProps> = ({
-  onNavigate: _onNavigate,
+  onNavigate,
   editorFontSize: globalFontSize,
   targetTopicId,
 }) => {
@@ -66,7 +66,13 @@ export const LearningView: React.FC<LearningViewProps> = ({
   const [lessonTheory, setLessonTheory] = useState('');
 
   const chatFeedRef = useRef<HTMLDivElement>(null);
-  const autoStartedPretestRef = useRef('');
+  const [workflow, setWorkflow] = useState<LearningWorkflow | null>(null);
+  const [flowSessionId, setFlowSessionId] = useState('');
+  const [confirmingTopic, setConfirmingTopic] = useState(false);
+  const [preparingLesson, setPreparingLesson] = useState(false);
+  const activeWorkflow = flowSessionId === currentSession?.id ? workflow : null;
+  const canLearn = Boolean(activeWorkflow?.result);
+  const showPretestInvite = Boolean(currentSession && activeWorkflow?.confirmed_topic_id && !canLearn && !pretestResult);
 
   useEffect(() => {
     const initSessions = async () => {
@@ -99,7 +105,6 @@ export const LearningView: React.FC<LearningViewProps> = ({
           preview: newTopicPrompt.slice(0, 80),
           codeSnippet: chat.starting_code || newSession.codeSnippet,
         };
-        await api.sessions.saveSession(initializedSession);
         await api.sessions.setActiveSessionId(initializedSession.id);
         setSessions([initializedSession, ...sessList]);
         setLearnedTopics(topicsList);
@@ -172,8 +177,36 @@ export const LearningView: React.FC<LearningViewProps> = ({
     setIsPretestOpen(false);
   }, [currentSession?.id]);
 
+  const sessionId = currentSession?.id;
+  useEffect(() => {
+    if (!sessionId) return;
+    let active = true;
+    api.sessions.workflow(sessionId).then((state) => {
+      if (!active) return;
+      setWorkflow(state);
+      setFlowSessionId(sessionId);
+    }).catch((error) => {
+      if (active) setSessionError(error instanceof Error ? error.message : 'โหลดสถานะการเรียนไม่สำเร็จ');
+    });
+    return () => { active = false; };
+  }, [sessionId]);
+
+  async function confirmTopic() {
+    if (!currentSession || confirmingTopic) return;
+    setConfirmingTopic(true);
+    setSessionError('');
+    try {
+      setWorkflow(await api.sessions.confirmTopic(currentSession.id));
+      setFlowSessionId(currentSession.id);
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'ยืนยันหัวข้อไม่สำเร็จ');
+    } finally {
+      setConfirmingTopic(false);
+    }
+  }
+
   const startPretest = async () => {
-    if (!currentSession || isPretestLoading) return;
+    if (!currentSession || !activeWorkflow?.confirmed_topic_id || isPretestLoading) return;
     setActiveDrawer('theory');
     setIsPretestOpen(true);
     setIsPretestLoading(true);
@@ -181,7 +214,11 @@ export const LearningView: React.FC<LearningViewProps> = ({
     try {
       const assessment = await api.pretest.generate(currentSession.id, currentSession.title);
       setPretest(assessment);
-      setPretestAnswers((draft) => pretest?.id === assessment.id ? { ...assessment.answers, ...draft } : assessment.answers ?? {});
+      let cachedAnswers = {};
+      try {
+        cachedAnswers = JSON.parse(sessionStorage.getItem(`pretest-draft:${assessment.id}`) ?? '{}');
+      } catch { /* Use saved assessment answers when no browser draft is readable. */ }
+      setPretestAnswers({ ...assessment.answers, ...cachedAnswers });
       setPretestQuestionIndex(0);
       setPretestResult(assessment.result ?? null);
       setLessonTheory(assessment.theory_summary ?? '');
@@ -193,17 +230,13 @@ export const LearningView: React.FC<LearningViewProps> = ({
   };
 
   useEffect(() => {
-    if (!targetTopicId?.startsWith('pretest:') || !currentSession) return;
-    const requestedTopicId = targetTopicId.slice('pretest:'.length);
-    if (currentSession.topicId !== requestedTopicId) return;
-    const requestKey = `${targetTopicId}:${currentSession.id}`;
-    if (autoStartedPretestRef.current === requestKey) return;
-    autoStartedPretestRef.current = requestKey;
-    void startPretest();
-  }, [currentSession?.id, targetTopicId]);
+    if (!pretest || pretest.completed || pretestResult) return;
+    try { sessionStorage.setItem(`pretest-draft:${pretest.id}`, JSON.stringify(pretestAnswers)); }
+    catch { /* The active form still works when browser storage is unavailable. */ }
+  }, [pretest, pretestAnswers, pretestResult]);
 
   const regeneratePretest = async () => {
-    if (!currentSession) return;
+    if (!currentSession || !activeWorkflow?.confirmed_topic_id) return;
     setIsPretestLoading(true);
     setPretestError('');
     setPretestAnswers({});
@@ -225,6 +258,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
     try {
       const result = await api.pretest.submit(currentSession.id, pretestAnswers);
       setPretestResult(result);
+      setWorkflow((state) => state && { ...state, status: 'RESULTS_ANALYZED', result });
       setLessonTheory(result.theory_summary ?? '');
     } catch (error) {
       setPretestError(error instanceof Error ? error.message : 'ตรวจคำตอบไม่สำเร็จ');
@@ -306,7 +340,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
     if (chatFeedRef.current) {
       chatFeedRef.current.scrollTop = chatFeedRef.current.scrollHeight;
     }
-  }, [chatMessages]);
+  }, [chatMessages, showPretestInvite]);
 
   const handleSendMessage = async (customText?: string) => {
     const text = customText || inputMessage.trim();
@@ -371,7 +405,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
   };
 
   const handleSelectSession = (session: LearningSession) => {
-    if (isSendingMessage || isPretestLoading || isRunningCode) return;
+    if (isSendingMessage || isPretestLoading || isRunningCode || confirmingTopic || preparingLesson) return;
     setActiveSessionId(session.id);
     setCurrentSession(session);
     setChatMessages(session.messages);
@@ -397,6 +431,20 @@ export const LearningView: React.FC<LearningViewProps> = ({
       setSessionError(error instanceof Error ? error.message : 'Unable to create chat');
     }
   };
+
+  async function startGuidedLesson() {
+    if (!canLearn || !currentSession?.workspaceId || preparingLesson || isSendingMessage) return;
+    setPreparingLesson(true);
+    setSessionError('');
+    try {
+      await api.sessions.generateLesson(currentSession.workspaceId);
+      await handleSendMessage('ขอเริ่มหรือเรียนต่อจากแนวคิดที่เหมาะกับผลแบบทดสอบของฉันค่ะ');
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'เตรียมบทเรียนไม่สำเร็จ');
+    } finally {
+      setPreparingLesson(false);
+    }
+  }
 
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -552,10 +600,28 @@ export const LearningView: React.FC<LearningViewProps> = ({
       </div>
 
       {/* SOCRATIC WORKSPACE (resizable side-by-side split when opened, 100% full width when closed) */}
+      {activeWorkflow && currentSession && (!activeWorkflow.confirmed_topic_id || canLearn) && (
+        <section aria-label="สถานะหัวข้อ" className="mb-2 shrink-0 rounded-lg border p-3 text-sm">
+          {!activeWorkflow.confirmed_topic_id ? <>
+            <p>สวัสดีค่ะ สนใจเรียน <strong>{currentSession.moduleLabel}</strong> ไหมคะ? พิมพ์ถามหรือเลือกหัวข้ออื่นได้ก่อนยืนยันค่ะ</p>
+            <div className="mt-2 flex gap-3">
+              <button type="button" className="font-semibold underline" disabled={confirmingTopic} onClick={() => void confirmTopic()}>ยืนยันหัวข้อ</button>
+              <button type="button" className="underline" onClick={() => onNavigate('topics')}>เปลี่ยนหัวข้อ</button>
+            </div>
+          </> : <div className="flex flex-wrap items-center gap-3">
+            <p>ทำแบบทดสอบแล้ว · พร้อมเรียนกับ AI</p>
+            <button type="button" disabled={isPretestLoading} className="font-semibold underline" onClick={() => void startPretest()}>
+              ดูผลแบบทดสอบ
+            </button>
+            {canLearn && <button type="button" className="font-semibold underline" disabled={isSendingMessage || preparingLesson}
+              onClick={() => void startGuidedLesson()}>{preparingLesson ? 'กำลังเตรียมบทเรียน…' : 'เริ่มหรือเรียนต่อกับ AI'}</button>}
+          </div>}
+        </section>
+      )}
       {currentSession?.workspaceId && (
         <div role="group" aria-label="เครื่องมือสำหรับหัวข้อในแชต" className="mb-2 flex shrink-0 flex-wrap gap-2">
           {([['lessons', 'description', 'สรุปทฤษฎี'], ['files', 'terminal', 'โค้ด']] as const).map(([kind, icon, label]) => (
-            <button key={kind} type="button" aria-expanded={chatTool === kind} aria-controls="chat-workspace-resources"
+            <button key={kind} type="button" disabled={kind === 'lessons' && !canLearn} aria-expanded={chatTool === kind} aria-controls="chat-workspace-resources"
               onClick={() => {
                 const next = chatTool === kind ? null : kind;
                 setChatTool(next);
@@ -674,9 +740,9 @@ export const LearningView: React.FC<LearningViewProps> = ({
                         )}
 
                         {/* Interactive Action Trigger Cards within Chat Bubble */}
-                        {msg.actionCards?.some((card) => card.type === 'quiz' || card.type === 'sandbox') && (
+                        {msg.actionCards?.some((card) => (card.type === 'quiz' && activeWorkflow?.confirmed_topic_id) || card.type === 'sandbox') && (
                           <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-neutral-200 dark:border-[#27272a]">
-                            {msg.actionCards.filter((card) => card.type === 'quiz' || card.type === 'sandbox').map((card, cIdx) => (
+                            {msg.actionCards.filter((card) => (card.type === 'quiz' && activeWorkflow?.confirmed_topic_id) || card.type === 'sandbox').map((card, cIdx) => (
                               <button
                                 key={cIdx}
                                 onClick={() => {
@@ -716,18 +782,18 @@ export const LearningView: React.FC<LearningViewProps> = ({
                   </div>
                 );
               })}
-              {currentSession && !pretestResult && (
-                <div className="flex items-start gap-3">
+              {showPretestInvite && currentSession && (
+                <div aria-live="polite" className="flex items-start gap-3 motion-safe:animate-[pretest-invite-enter_220ms_ease-out]">
                   <div className="w-7 h-7 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[16px]">quiz</span>
                   </div>
                   <div className="rounded-2xl rounded-tl-xs border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 p-3">
                     <p className="text-sm font-semibold">พร้อมประเมินพื้นฐานเรื่อง {currentSession.title} ไหมคะ?</p>
-                    <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">แบบทดสอบจะแสดงทางขวาและเริ่มสร้างเมื่อคุณกดเท่านั้น</p>
+                    <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">แบบทดสอบช่วยให้ AI เลือกจุดเริ่มต้นที่เหมาะกับคุณค่ะ</p>
                     <button type="button" onClick={startPretest} disabled={isPretestLoading}
                       className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50">
                       <span className="material-symbols-outlined text-[15px]">play_arrow</span>
-                      ทำแบบทดสอบก่อนเรียน
+                      {activeWorkflow?.status === 'PRETEST_IN_PROGRESS' ? 'ทำ Pre-Test ต่อ' : 'เริ่ม Pre-Test · 10 ข้อ'}
                     </button>
                   </div>
                 </div>
@@ -899,6 +965,12 @@ export const LearningView: React.FC<LearningViewProps> = ({
                   )}
                   {pretestResult?.counts && <p className="my-3 text-sm">ถูก {pretestResult.counts.correct} · ผิด {pretestResult.counts.incorrect} · ไม่แน่ใจ {pretestResult.counts.unsure} · เว้นว่าง {pretestResult.counts.unanswered}</p>}
                   {pretestResult?.uncertain_concepts?.length ? <p className="mb-3 text-sm">หัวข้อที่ยังไม่แน่ใจ: {pretestResult.uncertain_concepts.join(', ')}</p> : null}
+                  {pretestResult?.recommended_start?.length ? <p className="mb-3 text-sm">แนวคิดที่แนะนำให้เริ่มทบทวน: {pretestResult.recommended_start.join(', ')}</p> : null}
+                  {pretestResult?.by_bloom_level && <ul aria-label="ผลตามระดับ Bloom" className="my-3 text-sm">
+                    {Object.entries(pretestResult.by_bloom_level).map(([level, counts]) => (
+                      <li key={level}>ระดับ {level} · ถูก {counts.correct} จาก {Object.values(counts).reduce((total, count) => total + count, 0)} ข้อ</li>
+                    ))}
+                  </ul>}
                   {pretestResult && <div className="space-y-3"><h4 className="text-xl font-bold">คะแนน {pretestResult.score}/{pretestResult.total}</h4><p className="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm"><strong>จุดแข็ง:</strong> {pretestResult.strengths.join(', ') || 'กำลังเริ่มต้น'}</p><p className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3 text-sm"><strong>ควรเสริม:</strong> {pretestResult.knowledge_gaps.join(', ') || 'ไม่พบช่องว่างสำคัญ'}</p></div>}
                   {pretestResult?.details.map((detail, index) => (
                     <div key={detail.question_id} className="mt-3 rounded-lg border p-3 text-sm">
